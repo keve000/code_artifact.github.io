@@ -392,24 +392,98 @@
                     </button>
                 </div>
                 <p class="text-indigo-100 text-xs sm:text-sm max-w-2xl leading-relaxed">
-                    月曜・木曜に持ち帰った作業量を、予定時間に合わせて無理なく終わるよう1日の時間割を自動推測します。
+                    月曜・木曜に持ち帰った作業量を、ホース別の1束所要時間と予定に合わせて無理なく終わるよう、今日から先のスケジュールまで自動推測・作成できます。
                 </p>
             </div>
         </div>
 
-        <!-- Input Grid: 持ち帰り束数 & 本日の予定 -->
+        <!-- スケジュール対象日切替バー（今日〜先の日付のスケジュールを作成・切替） -->
+        <div id="workPlanDateSelectorCard" class="bg-white p-3.5 sm:p-4 rounded-xl shadow-sm border border-indigo-100 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs sm:text-sm font-extrabold text-gray-900 flex items-center gap-1.5">
+                        <span>📅 スケジュールを組む日</span>
+                    </span>
+                    <span id="selectedDateStatusPill"
+                        class="text-[11px] bg-indigo-600 text-white font-extrabold px-2.5 py-0.5 rounded-full shadow-2xs">
+                        本日
+                    </span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" id="btnJumpToToday" onclick="selectWorkPlanDate(getTodayDateStr())"
+                        class="hidden text-[11px] bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold px-2.5 py-1 rounded-lg transition-colors">
+                        ↩️ 今日に戻る
+                    </button>
+                    <label class="flex items-center gap-1 bg-gray-50 hover:bg-gray-100 border border-gray-300 rounded-lg px-2 py-1 text-[11px] font-bold text-gray-700 cursor-pointer transition-colors">
+                        <span>📆 別の日付を開く:</span>
+                        <input type="date" id="customPlanDatePicker" onchange="onCustomPlanDatePick(this.value)"
+                            class="bg-transparent text-indigo-700 font-extrabold text-[11px] outline-none cursor-pointer">
+                    </label>
+                </div>
+            </div>
+
+            <!-- 7日間クイック切替チップ（今日〜6日後） -->
+            <div id="workPlanDateChips" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-1.5">
+                <!-- Dynamically rendered -->
+            </div>
+
+            <!-- 1週間より先に登録済みの日付ショートカット -->
+            <div id="savedFutureDatesRow" class="hidden pt-2 border-t border-gray-100 flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="font-bold text-gray-500">📌 登録済みの先の日程:</span>
+                <div id="savedFutureDatesList" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- 作業しない曜日・お休み日設定パネル -->
+            <div class="pt-2.5 border-t border-gray-100 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-[11px] font-extrabold text-gray-800 flex items-center gap-1">
+                            <span>🛌 作業しない曜日（定休）:</span>
+                        </span>
+                        <div id="offDaysOfWeekBtns" class="flex items-center gap-1">
+                            <!-- Dynamically rendered 日〜土 toggle buttons -->
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-[11px] font-bold text-gray-600">特定のお休み日:</span>
+                        <input type="date" id="specificOffDateInput"
+                            class="border border-gray-300 rounded-lg px-2 py-0.5 text-[11px] font-bold text-gray-800 bg-white outline-none focus:ring-1 focus:ring-rose-400">
+                        <button type="button" onclick="addSpecificOffDateFromInput()"
+                            class="text-[10.5px] bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold px-2 py-1 rounded-lg transition-colors">
+                            ＋ お休み追加
+                        </button>
+                    </div>
+                </div>
+                <div id="specificOffDatesListRow" class="hidden flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                    <span class="text-rose-700 font-bold">登録済みお休み日:</span>
+                    <div id="specificOffDatesList" class="flex flex-wrap gap-1.5"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Grid: 持ち帰り束数 & 対象日の予定 -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-            <!-- Left: 持ち帰り束数 & サイクル選択 (5 cols) -->
+            <!-- Left: 作業束数 & ホース別スピード設定 (5 cols) -->
             <div class="lg:col-span-5 space-y-4">
                 <div class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-gray-100">
-                    <div class="flex justify-between items-center mb-3">
+                    <div class="flex flex-wrap justify-between items-center gap-1.5 mb-3">
                         <h3 class="text-xs sm:text-sm font-bold text-gray-900 flex items-center gap-1.5">
-                            <span>📦 持ち帰った作業（束数・本数）</span>
+                            <span id="workPlanItemsTitle">📦 持ち帰った作業（束数・本数）</span>
                         </h3>
-                        <button type="button" onclick="loadNextScheduledBundlesToWorkPlan()"
-                            class="text-[11px] bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold px-2 py-1 rounded transition-colors flex items-center gap-1">
-                            <span>📥 予定から自動入力</span>
-                        </button>
+                        <div class="flex items-center gap-1">
+                            <button type="button" id="btnCopyFromTodayRemaining" onclick="copyTodayRemainingToSelectedDate()"
+                                class="hidden text-[10.5px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold px-2 py-1 rounded transition-colors">
+                                📋 今日の残りを読込
+                            </button>
+                            <button type="button" onclick="loadNextScheduledBundlesToWorkPlan()"
+                                class="text-[10.5px] bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold px-2 py-1 rounded transition-colors flex items-center gap-1">
+                                <span>📥 予定から自動入力</span>
+                            </button>
+                            <button type="button" onclick="clearCurrentDatePlan()" title="この日の束数・予定をリセット"
+                                class="text-[10.5px] bg-gray-50 hover:bg-red-50 text-gray-500 hover:text-red-600 border border-gray-200 hover:border-red-200 font-bold px-1.5 py-1 rounded transition-colors">
+                                🗑️
+                            </button>
+                        </div>
                     </div>
 
                     <!-- サイクル選択（月曜持ち帰り vs 木曜持ち帰り） -->
@@ -431,59 +505,53 @@
                         <!-- Dynamic inputs based on state.hoseTypes -->
                     </div>
 
-                    <!-- 持ち帰り合計サマリー -->
+                    <!-- 合計サマリー -->
                     <div
                         class="bg-indigo-50/70 border border-indigo-100 rounded-lg p-2.5 text-xs flex justify-between items-center text-indigo-950 font-bold">
-                        <span>持ち帰り合計:</span>
+                        <span id="workPlanTotalLabel">作業合計:</span>
                         <span id="workPlanTotalSummary">計 0 束 (約 0 本)</span>
                     </div>
                 </div>
 
-                <!-- ペース設定カード -->
+                <!-- ホース別 作業スピード設定カード（◯円ホース 1束あたり何時間） -->
                 <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 text-xs">
-                    <div class="flex justify-between items-center mb-2">
-                        <span class="font-bold text-gray-800">⏱️ 作業スピード設定</span>
-                        <span id="pacePerPieceLabel" class="font-extrabold text-blue-600">1本あたり 約35秒</span>
-                    </div>
-                    <div class="grid grid-cols-3 gap-1.5 text-center mb-2.5">
-                        <button type="button" onclick="setSpeedPreset(25)" id="speedBtn25"
-                            class="speed-preset-btn p-1.5 rounded border border-gray-200 hover:border-blue-500 text-[11px] font-semibold transition-all">
-                            💨 はやめ (25秒)
-                        </button>
-                        <button type="button" onclick="setSpeedPreset(35)" id="speedBtn35"
-                            class="speed-preset-btn p-1.5 rounded border border-blue-600 bg-blue-50 text-blue-700 font-bold text-[11px] transition-all">
-                            ☕ ふつう (35秒)
-                        </button>
-                        <button type="button" onclick="setSpeedPreset(45)" id="speedBtn45"
-                            class="speed-preset-btn p-1.5 rounded border border-gray-200 hover:border-blue-500 text-[11px] font-semibold transition-all">
-                            🐢 丁寧 (45秒)
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="font-bold text-gray-800 flex items-center gap-1">
+                            <span>⏱️ 作業スピード設定</span>
+                            <span class="text-[10px] bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.2 rounded font-bold">1束あたり時間</span>
+                        </span>
+                        <button type="button" onclick="resetAllBundleHours()"
+                            class="text-[10px] text-gray-400 hover:text-indigo-600 underline font-semibold">
+                            標準に戻す
                         </button>
                     </div>
-                    <div
-                        class="flex items-center justify-between text-gray-500 text-[11px] bg-gray-50 p-2 rounded border border-gray-100">
-                        <span>秒数を手動調整:</span>
-                        <div class="flex items-center gap-1">
-                            <input type="number" id="customSpeedSec" min="10" max="180" value="35"
-                                onchange="onCustomSpeedChange(this.value)"
-                                class="w-14 border border-gray-300 rounded px-1.5 py-0.5 text-center font-bold text-gray-800 outline-none">
-                            <span class="text-gray-400">秒 / 本</span>
-                        </div>
+                    <p class="text-[10.5px] text-gray-500 mb-2.5 leading-snug">
+                        各ホース「1束を仕上げるのにかかる時間」を設定してください（小数入力OK：例 0.5時間＝30分、1.5時間＝1時間30分）
+                    </p>
+                    <div id="workPlanSpeedInputs" class="space-y-2">
+                        <!-- Dynamically rendered per hoseType -->
                     </div>
                 </div>
             </div>
 
-            <!-- Right: 今日の予定 & 作業可能時間設定 (7 cols) -->
+            <!-- Right: 対象日の予定 & 作業可能時間設定 (7 cols) -->
             <div class="lg:col-span-7 space-y-4">
                 <div class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-gray-100">
                     <h3 class="text-xs sm:text-sm font-bold text-gray-900 mb-3 flex items-center justify-between">
                         <span class="flex items-center gap-1.5">
-                            <span>🗓️ 今日の予定 & 作業時間</span>
+                            <span id="workPlanScheduleSectionTitle">🗓️ 今日の予定 & 作業時間</span>
                         </span>
                         <span id="workPlanDateBadge"
                             class="text-[11px] bg-blue-50 text-blue-700 font-bold px-2 py-0.5 rounded">本日</span>
                     </h3>
 
+                    <!-- この日の作業お休みトグルバナー -->
+                    <div id="selectedDayOffBanner" class="mb-3">
+                        <!-- Dynamically rendered -->
+                    </div>
+
                     <!-- 時間設定フォーム -->
+                    <div id="workTimeSettingsWrapper">
                     <div class="grid grid-cols-2 gap-3 mb-3.5">
                         <div>
                             <label class="block text-[11px] font-bold text-gray-700 mb-1">作業開始できる時間</label>
@@ -547,7 +615,7 @@
                             <label class="flex items-center gap-2 cursor-pointer select-none">
                                 <input type="checkbox" id="hasScheduleCheck" onchange="toggleScheduleInput()"
                                     class="w-4 h-4 text-indigo-600 rounded">
-                                <span class="text-xs font-extrabold text-amber-950">📌 今日は途中で予定がある（病院・用事・外出など）</span>
+                                <span id="hasScheduleCheckLabel" class="text-xs font-extrabold text-amber-950">📌 この日は途中で予定がある（病院・用事・外出など）</span>
                             </label>
                         </div>
 
@@ -565,11 +633,12 @@
                         </div>
                     </div>
 
-                    <!-- 算出された実働可能時間のプレビュー -->
+                        <!-- 算出された実働可能時間のプレビュー -->
+                    </div><!-- End #workTimeSettingsWrapper -->
                     <div
                         class="flex flex-wrap items-center justify-between gap-2 p-3 bg-gray-50 rounded-lg border border-gray-200 text-xs">
                         <div>
-                            <span class="text-gray-500">本日の実質作業可能時間:</span>
+                            <span id="workableHoursLabel" class="text-gray-500">この日の実質作業可能時間:</span>
                             <b id="calcWorkableHours" class="text-sm text-indigo-700 ml-1">約 0 時間 0 分</b>
                         </div>
                         <div id="beforeScheduleHoursTag" class="text-amber-800 font-bold hidden">
@@ -582,13 +651,13 @@
 
         <!-- AI推測 & 効率的タイムテーブル表示エリア -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-            <!-- Left: ローカル推測・今日のやることチェックリスト (7 cols) -->
+            <!-- Left: ローカル推測・やることチェックリスト (7 cols) -->
             <div class="lg:col-span-7 space-y-4">
-                <!-- 今日の推測結果サマリーカード -->
+                <!-- 推測結果サマリーカード -->
                 <div class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-gray-100">
                     <div class="flex justify-between items-center mb-3">
                         <h3 class="text-sm sm:text-base font-bold text-gray-900 flex items-center gap-1.5">
-                            <span>🎯 今日の作業達成予測</span>
+                            <span id="predictionSectionTitle">🎯 今日の作業達成予測</span>
                         </h3>
                         <span id="predictionBadge"
                             class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800">
@@ -632,7 +701,7 @@
                     <!-- 進捗チェックリスト -->
                     <div>
                         <div class="flex justify-between items-center mb-2">
-                            <span class="text-xs font-bold text-gray-700">✅ 本日のやること消し込み（束ごとのチェック）</span>
+                            <span id="checklistSectionTitle" class="text-xs font-bold text-gray-700">✅ 本日のやること消し込み（束ごとのチェック）</span>
                             <div class="flex items-center gap-1.5">
                                 <button type="button" onclick="checkAllBundles(true)"
                                     class="text-[10px] text-indigo-700 hover:text-indigo-900 font-bold bg-indigo-50 hover:bg-indigo-100 px-1.5 py-0.5 rounded border border-indigo-200 transition-colors">全完了</button>
@@ -647,7 +716,7 @@
                         </div>
                     </div>
 
-                    <!-- 今日やった分を元にした先の予定シミュレーター -->
+                    <!-- 先のスケジュールを組む（日別プランナー＆一括割り振り） -->
                     <div id="futurePlanSimulatorSection" class="mt-4 pt-3.5 border-t border-gray-200">
                         <div class="bg-gradient-to-br from-indigo-50/90 via-purple-50/50 to-blue-50/80 rounded-xl p-3.5 sm:p-4 border border-indigo-200 shadow-2xs space-y-3">
                             <!-- ヘッダー -->
@@ -655,12 +724,12 @@
                                 <div class="flex items-center gap-1.5">
                                     <span class="text-base">📈</span>
                                     <div>
-                                        <div class="text-xs sm:text-sm font-extrabold text-indigo-950 flex items-center gap-1.5">
-                                            <span>今日の実績から先の予定を立てる</span>
-                                            <span class="text-[9.5px] bg-indigo-600 text-white font-bold px-1.5 py-0.2 rounded">連動シミュレーション</span>
+                                        <div class="text-xs sm:text-sm font-extrabold text-indigo-950 flex items-center gap-1.5 flex-wrap">
+                                            <span>先のスケジュールを組む（日別プランナー）</span>
+                                            <span class="text-[9.5px] bg-indigo-600 text-white font-bold px-1.5 py-0.2 rounded">複数日スケジュール連動</span>
                                         </div>
                                         <div class="text-[10.5px] text-indigo-700 font-medium mt-0.5">
-                                            今日完了した束数を元に、次回納品日までの残り日別ペースを自動計算します
+                                            残りの束数を先の各日に割り振り、そのまま各日の予定・時間割として組めます
                                         </div>
                                     </div>
                                 </div>
@@ -669,11 +738,11 @@
                                 </div>
                             </div>
 
-                            <!-- 1. 今日の達成 vs 残りの対比サマリー -->
+                            <!-- 1. 選択日の達成 vs 残りの対比サマリー -->
                             <div class="grid grid-cols-2 gap-2 text-xs">
                                 <div class="bg-white/95 p-2.5 rounded-lg border border-emerald-200 shadow-2xs">
                                     <div class="text-[10px] font-extrabold text-emerald-800 flex items-center justify-between mb-0.5">
-                                        <span class="flex items-center gap-1"><span>✅</span> <span>今日やった分</span></span>
+                                        <span class="flex items-center gap-1"><span>✅</span> <span id="completedSummaryLabel">完了した分</span></span>
                                         <span id="completedBadgeCount" class="bg-emerald-100 text-emerald-900 px-1.5 py-0.2 rounded font-bold text-[9px]">0束</span>
                                     </div>
                                     <div class="text-sm sm:text-base font-black text-emerald-900 mt-1" id="futurePlanTodayCompleted">0 束 (0本)</div>
@@ -689,41 +758,56 @@
                                 </div>
                             </div>
 
-                            <!-- 2. 先の予定（明日以降の日別配分プラン） -->
+                            <!-- 2. 先の日別スケジュール配分＆個別編集 -->
                             <div class="bg-white/95 p-3 rounded-lg border border-indigo-100 text-xs space-y-2">
-                                <div class="flex items-center justify-between pb-1.5 border-b border-gray-100">
+                                <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-gray-100">
                                     <span class="font-extrabold text-gray-800 text-[11px] sm:text-xs flex items-center gap-1">
-                                        <span>🗓️ 次回納品までの日別ペース配分</span>
+                                        <span>🗓️ 先の日別スケジュール配分（束数調整OK）</span>
                                     </span>
-                                    <div class="flex items-center gap-1 text-[10px] text-gray-600">
-                                        <span class="font-bold">作業日数:</span>
+                                    <div class="flex items-center gap-1.5 text-[10px] text-gray-600">
+                                        <span class="font-bold">割り振る日数:</span>
                                         <select id="futurePlanDaysSelect" onchange="onFuturePlanDaysChange(this.value)" class="border border-gray-300 rounded px-1.5 py-0.5 font-bold text-gray-800 bg-white outline-none">
-                                            <option value="1">1日間で集中的に完了</option>
+                                            <option value="1">1日間で完了</option>
                                             <option value="2" selected>2日間に配分</option>
                                             <option value="3">3日間に配分</option>
                                             <option value="4">4日間に配分</option>
+                                            <option value="5">5日間に配分</option>
+                                            <option value="6">6日間に配分</option>
+                                            <option value="7">7日間に配分</option>
                                         </select>
+                                        <button type="button" onclick="resetFutureDayAllocations()" title="均等配分に戻す"
+                                            class="text-[10px] text-indigo-600 hover:text-indigo-800 font-bold underline">
+                                            均等化
+                                        </button>
                                     </div>
                                 </div>
 
-                                <!-- 配分結果リスト -->
-                                <div id="futurePlanPacingList" class="space-y-1.5 pt-0.5">
-                                    <!-- 動的生成: 明日・明後日等の各日の目安 -->
+                                <!-- 配分結果リスト（各日の束数調整・予定照合・編集ジャンプ付） -->
+                                <div id="futurePlanPacingList" class="space-y-2 pt-0.5">
+                                    <!-- 動的生成 -->
+                                </div>
+
+                                <!-- 配分を一括で各日のスケジュールにセットするメインボタン -->
+                                <div id="applyFuturePacingBtnWrap" class="pt-1.5 hidden">
+                                    <button type="button" onclick="applyFuturePacingToDailyPlans()"
+                                        class="w-full py-2 px-3 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 hover:from-indigo-700 hover:to-purple-700 active:scale-98 text-white font-extrabold rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all shadow-xs">
+                                        <span>📅 この配分を先の各日スケジュールに一括セット</span>
+                                    </button>
                                 </div>
                             </div>
 
                             <!-- 3. ワンクリック連動アクションボタン -->
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                                <!-- ボタンA: 今日の完了分を売上実績に登録 -->
+                                <!-- ボタンA: 完了分を売上実績に登録 -->
                                 <button type="button" onclick="recordTodayCompletedToSales()" id="btnRecordTodaySales"
                                     class="py-2 px-3 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-bold rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all shadow-xs">
-                                    <span>💾 今日やった分を売上実績に登録</span>
+                                    <span id="btnRecordSalesText">💾 完了分を売上実績に登録</span>
                                 </button>
 
-                                <!-- ボタンB: 未完了分を明日の作業計画に引き継ぐ -->
+                                <!-- ボタンB: 残り分を翌日のスケジュールにセットして開く -->
                                 <button type="button" onclick="carryOverRemainingToTomorrow()" id="btnCarryOverTomorrow"
                                     class="py-2 px-3 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-bold rounded-lg text-xs flex items-center justify-center gap-1.5 transition-all shadow-xs">
-                                    <span>📋 残り分で明日の計画を作成</span>
+                                    <span id="btnCarryOverText">📋 残り分を翌日のスケジュールへセット</span>
                                 </button>
                             </div>
 
@@ -735,7 +819,7 @@
                                 </button>
                                 <button type="button" onclick="consultGeminiForFuturePlan()" id="btnConsultFuturePlanAI"
                                     class="py-1.5 px-3 bg-white hover:bg-indigo-50 text-indigo-900 border border-indigo-200 font-bold rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors shadow-2xs">
-                                    <span>✨ 明日以降の段取りをAIに相談</span>
+                                    <span>✨ 先のスケジュールも含めAIに相談</span>
                                 </button>
                             </div>
                         </div>
@@ -1115,6 +1199,9 @@
             daySettings: {}, // dateStr => { disabledHoseIds: [], isPlanSet: boolean }
             workPlan: {
                 cycle: 'mon',
+                selectedDate: '',
+                bundleHoursByHose: {}, // hoseId => hours per bundle (e.g. 0.5, 1.0, 1.5)
+                dailyPlans: {}, // dateStr (YYYY-MM-DD) => { takeHomeItems, startTime, endTime, hasSchedule, schedules, hasBreak, breakInterval, breakDuration, checkedBundles, aiPlan }
                 takeHomeItems: {},
                 speedSecPerPiece: 35,
                 startTime: '09:00',
@@ -1132,7 +1219,12 @@
                 scheduleMemo: '',
                 checkedBundles: {},
                 cachedAdvice: {},
-                aiPlan: null
+                aiPlan: null,
+                customFutureDays: 2,
+                futureDayAllocations: null,
+                offDaysOfWeek: [], // 0=日..6=土
+                offDates: [], // ['YYYY-MM-DD']
+                forceWorkDates: [] // ['YYYY-MM-DD']
             }
         };
 
@@ -1185,6 +1277,9 @@
                     if (parsed.workPlan) {
                         state.workPlan = Object.assign({
                             cycle: 'mon',
+                            selectedDate: '',
+                            bundleHoursByHose: {},
+                            dailyPlans: {},
                             takeHomeItems: {},
                             speedSecPerPiece: 35,
                             startTime: '09:00',
@@ -1196,8 +1291,23 @@
                             breakDuration: 15,
                             checkedBundles: {},
                             cachedAdvice: {},
-                            aiPlan: null
+                            aiPlan: null,
+                            customFutureDays: 2,
+                            futureDayAllocations: null,
+                            offDaysOfWeek: [],
+                            offDates: [],
+                            forceWorkDates: []
                         }, parsed.workPlan);
+
+                        if (!state.workPlan.bundleHoursByHose || typeof state.workPlan.bundleHoursByHose !== 'object') {
+                            state.workPlan.bundleHoursByHose = {};
+                        }
+                        if (!state.workPlan.dailyPlans || typeof state.workPlan.dailyPlans !== 'object') {
+                            state.workPlan.dailyPlans = {};
+                        }
+                        if (!Array.isArray(state.workPlan.offDaysOfWeek)) state.workPlan.offDaysOfWeek = [];
+                        if (!Array.isArray(state.workPlan.offDates)) state.workPlan.offDates = [];
+                        if (!Array.isArray(state.workPlan.forceWorkDates)) state.workPlan.forceWorkDates = [];
 
                         // Migrate legacy single schedule into schedules array
                         if (!state.workPlan.schedules || !Array.isArray(state.workPlan.schedules) || state.workPlan.schedules.length === 0) {
@@ -1471,6 +1581,9 @@
         }
 
         function saveData() {
+            if (typeof syncActivePlanToDailyStore === 'function') {
+                syncActivePlanToDailyStore();
+            }
             localStorage.setItem('hoseData', JSON.stringify(state));
         }
 
@@ -2922,25 +3035,701 @@
         }
 
         // ==========================================
-        // 1日作業計画・AI推測 ロジック
+        // 1日作業計画・先のスケジュール・AI推測 ロジック
         // ==========================================
-        function initWorkPlanTab() {
-            // Update today date badge
-            const today = new Date();
+        function getTodayDateStr() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return (new Date(now - offset)).toISOString().substring(0, 10);
+        }
+
+        function parseDateStrLocal(dateStr) {
+            if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return new Date();
+            const [y, m, d] = dateStr.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        function addDaysToDateStr(dateStr, offsetDays) {
+            const d = parseDateStrLocal(dateStr);
+            d.setDate(d.getDate() + offsetDays);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function formatDateShortJP(dateStr) {
+            const d = parseDateStrLocal(dateStr);
             const dayNames = ['日', '月', '火', '水', '木', '金', '土'];
-            const dateBadge = document.getElementById('workPlanDateBadge');
-            if (dateBadge) {
-                dateBadge.innerText = `${today.getMonth() + 1}/${today.getDate()} (${dayNames[today.getDay()]})`;
+            return `${d.getMonth() + 1}/${d.getDate()} (${dayNames[d.getDay()]})`;
+        }
+
+        function getRelativeDateTag(dateStr) {
+            const todayStr = getTodayDateStr();
+            if (dateStr === todayStr) return '今日';
+            if (dateStr === addDaysToDateStr(todayStr, 1)) return '明日';
+            if (dateStr === addDaysToDateStr(todayStr, 2)) return '明後日';
+            return formatDateShortJP(dateStr);
+        }
+
+        function formatMinsShort(mins) {
+            const mTotal = Math.max(0, Math.round(mins || 0));
+            const h = Math.floor(mTotal / 60);
+            const m = mTotal % 60;
+            if (h > 0 && m > 0) return `${h}時間${m}分`;
+            if (h > 0) return `${h}時間`;
+            return `${m}分`;
+        }
+
+        function formatHoursToJP(hours) {
+            return formatMinsShort(Math.round((parseFloat(hours) || 0) * 60));
+        }
+
+        function createDefaultDayPlan(baseWp) {
+            const wp = baseWp || state.workPlan || {};
+            return {
+                takeHomeItems: {},
+                startTime: wp.startTime || '09:00',
+                endTime: wp.endTime || '18:00',
+                hasSchedule: false,
+                schedules: [],
+                hasBreak: wp.hasBreak !== false,
+                breakInterval: wp.breakInterval || '2_bundles',
+                breakDuration: parseInt(wp.breakDuration) || 15,
+                checkedBundles: {},
+                aiPlan: null
+            };
+        }
+
+        function getActivePlanDate() {
+            const todayStr = getTodayDateStr();
+            if (!state.workPlan.selectedDate || !/^\d{4}-\d{2}-\d{2}$/.test(state.workPlan.selectedDate)) {
+                state.workPlan.selectedDate = todayStr;
+            }
+            return state.workPlan.selectedDate;
+        }
+
+        function ensureActiveDatePlan() {
+            const wp = state.workPlan;
+            wp.dailyPlans = wp.dailyPlans || {};
+            wp.bundleHoursByHose = wp.bundleHoursByHose || {};
+            const todayStr = getTodayDateStr();
+
+            if (!wp.selectedDate || !/^\d{4}-\d{2}-\d{2}$/.test(wp.selectedDate)) {
+                wp.selectedDate = todayStr;
             }
 
-            // Purge any deprecated legacy Gemini models
-            purgeLegacyGeminiConfig();
+            // 初回移行: 既存の単日workPlanを本日（またはselectedDate）のdailyPlansへ自動格納
+            if (Object.keys(wp.dailyPlans).length === 0) {
+                wp.dailyPlans[wp.selectedDate] = {
+                    takeHomeItems: JSON.parse(JSON.stringify(wp.takeHomeItems || {})),
+                    startTime: wp.startTime || '09:00',
+                    endTime: wp.endTime || '18:00',
+                    hasSchedule: !!wp.hasSchedule,
+                    schedules: JSON.parse(JSON.stringify(wp.schedules || [])),
+                    hasBreak: wp.hasBreak !== false,
+                    breakInterval: wp.breakInterval || '2_bundles',
+                    breakDuration: parseInt(wp.breakDuration) || 15,
+                    checkedBundles: JSON.parse(JSON.stringify(wp.checkedBundles || {})),
+                    aiPlan: wp.aiPlan ? JSON.parse(JSON.stringify(wp.aiPlan)) : null
+                };
+            }
 
-            // Sync API Key status
-            updateGeminiKeyStatusUI();
+            if (!wp.dailyPlans[wp.selectedDate]) {
+                wp.dailyPlans[wp.selectedDate] = createDefaultDayPlan(wp);
+            }
 
-            // Sync Form Elements
+            loadDayPlanIntoActiveState(wp.selectedDate);
+        }
+
+        function syncActivePlanToDailyStore() {
+            if (!state || !state.workPlan) return;
             const wp = state.workPlan;
+            wp.dailyPlans = wp.dailyPlans || {};
+            const dateStr = wp.selectedDate || getTodayDateStr();
+            wp.selectedDate = dateStr;
+
+            wp.dailyPlans[dateStr] = {
+                takeHomeItems: JSON.parse(JSON.stringify(wp.takeHomeItems || {})),
+                startTime: wp.startTime || '09:00',
+                endTime: wp.endTime || '18:00',
+                hasSchedule: !!wp.hasSchedule,
+                schedules: JSON.parse(JSON.stringify(wp.schedules || [])),
+                hasBreak: wp.hasBreak !== false,
+                breakInterval: wp.breakInterval || '2_bundles',
+                breakDuration: parseInt(wp.breakDuration) || 15,
+                checkedBundles: JSON.parse(JSON.stringify(wp.checkedBundles || {})),
+                aiPlan: wp.aiPlan ? JSON.parse(JSON.stringify(wp.aiPlan)) : null
+            };
+        }
+
+        function loadDayPlanIntoActiveState(dateStr) {
+            const wp = state.workPlan;
+            wp.dailyPlans = wp.dailyPlans || {};
+            const plan = wp.dailyPlans[dateStr] || createDefaultDayPlan(wp);
+            wp.dailyPlans[dateStr] = plan;
+
+            wp.takeHomeItems = JSON.parse(JSON.stringify(plan.takeHomeItems || {}));
+            wp.startTime = plan.startTime || '09:00';
+            wp.endTime = plan.endTime || '18:00';
+            wp.hasSchedule = !!plan.hasSchedule;
+            wp.schedules = JSON.parse(JSON.stringify(plan.schedules || []));
+            wp.hasBreak = plan.hasBreak !== false;
+            wp.breakInterval = plan.breakInterval || '2_bundles';
+            wp.breakDuration = parseInt(plan.breakDuration) || 15;
+            wp.checkedBundles = JSON.parse(JSON.stringify(plan.checkedBundles || {}));
+            wp.aiPlan = plan.aiPlan ? JSON.parse(JSON.stringify(plan.aiPlan)) : null;
+        }
+
+        // ==========================================
+        // 作業しない日・作業しない曜日（お休み設定）ロジック
+        // ==========================================
+        function getDayOffStatus(dateStr) {
+            const wp = state.workPlan || {};
+            const offDates = Array.isArray(wp.offDates) ? wp.offDates : [];
+            const offDOW = Array.isArray(wp.offDaysOfWeek) ? wp.offDaysOfWeek : [];
+            const forceWork = Array.isArray(wp.forceWorkDates) ? wp.forceWorkDates : [];
+
+            if (offDates.includes(dateStr)) {
+                return { isOff: true, reason: 'specific', label: '個別お休み日' };
+            }
+            const dow = parseDateStrLocal(dateStr).getDay();
+            if (offDOW.includes(dow)) {
+                if (forceWork.includes(dateStr)) {
+                    return { isOff: false, reason: 'override_work', label: '定休曜日(この日だけ稼働)' };
+                }
+                const dayNames = ['日', '月', '火', '水', '木', '金', '土'];
+                return { isOff: true, reason: 'weekly', label: `定休曜日 (${dayNames[dow]}曜)` };
+            }
+            return { isOff: false, reason: 'normal', label: '作業日' };
+        }
+
+        function isWorkOffDay(dateStr) {
+            return getDayOffStatus(dateStr).isOff;
+        }
+
+        function getNextWorkingDateStr(fromDateStr) {
+            for (let i = 1; i <= 30; i++) {
+                const candidate = addDaysToDateStr(fromDateStr, i);
+                if (!isWorkOffDay(candidate)) return candidate;
+            }
+            return addDaysToDateStr(fromDateStr, 1);
+        }
+
+        function getOffDaysSummaryText() {
+            const wp = state.workPlan || {};
+            const dayNames = ['日', '月', '火', '水', '木', '金', '土'];
+            const offDOW = Array.isArray(wp.offDaysOfWeek) ? [...wp.offDaysOfWeek].sort((a, b) => a - b) : [];
+            const offDates = Array.isArray(wp.offDates) ? [...wp.offDates].sort() : [];
+            const parts = [];
+            if (offDOW.length > 0) {
+                parts.push(`毎週 ${offDOW.map(d => dayNames[d] + '曜').join('・')}`);
+            }
+            if (offDates.length > 0) {
+                parts.push(`特定日 ${offDates.map(d => formatDateShortJP(d)).join(', ')}`);
+            }
+            return parts.length > 0 ? parts.join(' / ') : '設定なし（全日稼働可能）';
+        }
+
+        function toggleOffDayOfWeek(dow) {
+            state.workPlan.offDaysOfWeek = Array.isArray(state.workPlan.offDaysOfWeek) ? state.workPlan.offDaysOfWeek : [];
+            const idx = state.workPlan.offDaysOfWeek.indexOf(dow);
+            if (idx !== -1) {
+                state.workPlan.offDaysOfWeek.splice(idx, 1);
+            } else {
+                state.workPlan.offDaysOfWeek.push(dow);
+            }
+            state.workPlan.futureDayAllocations = null;
+            saveData();
+            renderOffDaysSettingsUI();
+            renderSelectedDayOffBanner();
+            updateSelectedDateLabels();
+            runLocalPrediction();
+        }
+
+        function addSpecificOffDateFromInput() {
+            const input = document.getElementById('specificOffDateInput');
+            const val = input ? input.value : '';
+            if (!val || !/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+                alert('お休みにする日付を選択してください。');
+                return;
+            }
+            addSpecificOffDate(val);
+            if (input) input.value = '';
+        }
+
+        function addSpecificOffDate(dateStr) {
+            state.workPlan.offDates = Array.isArray(state.workPlan.offDates) ? state.workPlan.offDates : [];
+            state.workPlan.forceWorkDates = Array.isArray(state.workPlan.forceWorkDates) ? state.workPlan.forceWorkDates : [];
+            state.workPlan.forceWorkDates = state.workPlan.forceWorkDates.filter(d => d !== dateStr);
+            if (!state.workPlan.offDates.includes(dateStr)) {
+                state.workPlan.offDates.push(dateStr);
+                state.workPlan.offDates.sort();
+            }
+            state.workPlan.futureDayAllocations = null;
+            saveData();
+            renderOffDaysSettingsUI();
+            renderSelectedDayOffBanner();
+            updateSelectedDateLabels();
+            runLocalPrediction();
+        }
+
+        function removeSpecificOffDate(dateStr) {
+            state.workPlan.offDates = (state.workPlan.offDates || []).filter(d => d !== dateStr);
+            state.workPlan.futureDayAllocations = null;
+            saveData();
+            renderOffDaysSettingsUI();
+            renderSelectedDayOffBanner();
+            updateSelectedDateLabels();
+            runLocalPrediction();
+        }
+
+        function toggleDateOffStatus(dateStr) {
+            const targetDate = dateStr || getActivePlanDate();
+            state.workPlan.offDates = Array.isArray(state.workPlan.offDates) ? state.workPlan.offDates : [];
+            state.workPlan.forceWorkDates = Array.isArray(state.workPlan.forceWorkDates) ? state.workPlan.forceWorkDates : [];
+
+            const status = getDayOffStatus(targetDate);
+            if (status.isOff) {
+                if (status.reason === 'specific') {
+                    state.workPlan.offDates = state.workPlan.offDates.filter(d => d !== targetDate);
+                } else if (status.reason === 'weekly') {
+                    if (!state.workPlan.forceWorkDates.includes(targetDate)) {
+                        state.workPlan.forceWorkDates.push(targetDate);
+                    }
+                }
+            } else {
+                if (status.reason === 'override_work') {
+                    state.workPlan.forceWorkDates = state.workPlan.forceWorkDates.filter(d => d !== targetDate);
+                } else {
+                    if (!state.workPlan.offDates.includes(targetDate)) {
+                        state.workPlan.offDates.push(targetDate);
+                        state.workPlan.offDates.sort();
+                    }
+                }
+            }
+
+            state.workPlan.futureDayAllocations = null;
+            saveData();
+            renderOffDaysSettingsUI();
+            renderSelectedDayOffBanner();
+            updateSelectedDateLabels();
+            runLocalPrediction();
+        }
+
+        function renderOffDaysSettingsUI() {
+            const dowContainer = document.getElementById('offDaysOfWeekBtns');
+            if (dowContainer) {
+                dowContainer.innerHTML = '';
+                const dayNames = ['日', '月', '火', '水', '木', '金', '土'];
+                const offDOW = Array.isArray(state.workPlan.offDaysOfWeek) ? state.workPlan.offDaysOfWeek : [];
+
+                dayNames.forEach((name, dow) => {
+                    const isOff = offDOW.includes(dow);
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.onclick = () => toggleOffDayOfWeek(dow);
+                    btn.title = isOff ? `${name}曜日のお休み設定を解除` : `${name}曜日を毎週お休みに設定`;
+                    btn.className = isOff
+                        ? 'px-2 py-1 rounded-lg text-[11px] font-extrabold bg-rose-500 text-white border border-rose-600 shadow-2xs transition-all cursor-pointer'
+                        : `px-2 py-1 rounded-lg text-[11px] font-bold bg-white hover:bg-rose-50 border border-gray-200 hover:border-rose-300 transition-all cursor-pointer ${dow === 0 ? 'text-red-600' : dow === 6 ? 'text-blue-600' : 'text-gray-700'}`;
+                    btn.innerText = isOff ? `休${name}` : name;
+                    dowContainer.appendChild(btn);
+                });
+            }
+
+            const listRow = document.getElementById('specificOffDatesListRow');
+            const listEl = document.getElementById('specificOffDatesList');
+            if (listRow && listEl) {
+                const offDates = Array.isArray(state.workPlan.offDates) ? [...state.workPlan.offDates].sort() : [];
+                if (offDates.length > 0) {
+                    listRow.classList.remove('hidden');
+                    listEl.innerHTML = '';
+                    offDates.forEach(dStr => {
+                        const chip = document.createElement('span');
+                        chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-800 font-bold text-[10.5px]';
+                        chip.innerHTML = `
+                            <span>🛌 ${formatDateShortJP(dStr)}</span>
+                            <button type="button" onclick="removeSpecificOffDate('${dStr}')" class="text-rose-500 hover:text-rose-800 font-black ml-0.5 cursor-pointer" title="解除">✕</button>
+                        `;
+                        listEl.appendChild(chip);
+                    });
+                } else {
+                    listRow.classList.add('hidden');
+                }
+            }
+        }
+
+        function renderSelectedDayOffBanner() {
+            const container = document.getElementById('selectedDayOffBanner');
+            const wrapper = document.getElementById('workTimeSettingsWrapper');
+            if (!container) return;
+
+            const activeDate = getActivePlanDate();
+            const status = getDayOffStatus(activeDate);
+            const dateLabel = formatDateShortJP(activeDate);
+
+            if (wrapper) {
+                wrapper.classList.toggle('opacity-50', status.isOff);
+            }
+
+            if (status.isOff) {
+                const actionLabel = status.reason === 'weekly' ? 'この日だけ作業日にする' : 'お休みを解除して作業日にする';
+                container.innerHTML = `
+                    <div class="p-3 bg-rose-50 border-2 border-rose-300 rounded-xl text-xs flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+                        <div class="flex items-center gap-2 text-rose-900">
+                            <span class="text-lg shrink-0">🛌</span>
+                            <div>
+                                <div class="font-extrabold">${dateLabel} は「作業お休み日」に設定中</div>
+                                <div class="text-[10.5px] text-rose-700 font-medium">設定理由: ${status.label}（先のスケジュール自動配分でも自動スキップされます）</div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="toggleDateOffStatus('${activeDate}')"
+                            class="px-2.5 py-1.5 text-[11px] font-bold bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-lg shadow-2xs shrink-0 transition-colors cursor-pointer">
+                            💼 ${actionLabel}
+                        </button>
+                    </div>
+                `;
+            } else {
+                const extraNote = status.reason === 'override_work'
+                    ? '<span class="text-[10px] bg-indigo-100 text-indigo-800 font-bold px-1.5 py-0.2 rounded">定休曜日の例外稼働中</span>'
+                    : '';
+                const btnLabel = status.reason === 'override_work' ? '定休お休みに戻す' : 'この日は作業お休みにする';
+                container.innerHTML = `
+                    <div class="p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 text-gray-600 text-[11px] font-medium">
+                            <span>💼</span>
+                            <span>${dateLabel} は <b>作業日</b> です</span>
+                            ${extraNote}
+                        </div>
+                        <button type="button" onclick="toggleDateOffStatus('${activeDate}')"
+                            class="px-2.5 py-1 text-[10.5px] font-bold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-lg transition-colors cursor-pointer">
+                            🛌 ${btnLabel}
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        function getDayPlanSummaryStats(dateStr) {
+            const offStatus = getDayOffStatus(dateStr);
+            const plan = (state.workPlan.dailyPlans && state.workPlan.dailyPlans[dateStr]) || null;
+            if (!plan) {
+                return {
+                    bundles: 0,
+                    pieces: 0,
+                    scheduleCount: 0,
+                    workableMins: offStatus.isOff ? 0 : 540,
+                    neededMins: 0,
+                    hasCustomData: false,
+                    isOff: offStatus.isOff,
+                    offReasonLabel: offStatus.label
+                };
+            }
+
+            let bundles = 0;
+            let pieces = 0;
+            let neededMins = 0;
+            state.hoseTypes.forEach(h => {
+                const it = (plan.takeHomeItems && plan.takeHomeItems[h.id]) || { b: 0, p: 0 };
+                const b = parseInt(it.b) || 0;
+                const p = parseInt(it.p) || 0;
+                bundles += b;
+                pieces += (b * h.bundlePieces) + p;
+                neededMins += b * getBundleDurationMins(h);
+                if (p > 0) neededMins += getOddPiecesDurationMins(h, p);
+            });
+
+            const schList = (plan.hasSchedule && Array.isArray(plan.schedules)) ? plan.schedules : [];
+            const scheduleCount = schList.length;
+
+            // Compute approximate workable minutes for this day
+            let workableMins = 0;
+            if (!offStatus.isOff) {
+                const startMin = timeToMinutes(plan.startTime || '09:00');
+                const endMin = timeToMinutes(plan.endTime || '18:00');
+                workableMins = Math.max(0, endMin - startMin);
+                if (scheduleCount > 0) {
+                    const sorted = [...schList].sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+                    let cur = startMin;
+                    let totalSlot = 0;
+                    let stopped = false;
+                    sorted.forEach(s => {
+                        if (stopped) return;
+                        const sS = Math.max(startMin, timeToMinutes(s.start));
+                        const sE = Math.max(sS, timeToMinutes(s.end));
+                        if (sS > cur) totalSlot += Math.max(0, Math.min(endMin, sS) - cur);
+                        cur = Math.max(cur, sE);
+                        if (s.noResume) stopped = true;
+                    });
+                    if (!stopped && cur < endMin) totalSlot += Math.max(0, endMin - cur);
+                    workableMins = totalSlot;
+                }
+            }
+
+            const hasCustomData = bundles > 0 || pieces > 0 || scheduleCount > 0 ||
+                (plan.startTime && plan.startTime !== '09:00') ||
+                (plan.endTime && plan.endTime !== '18:00');
+
+            return {
+                bundles,
+                pieces,
+                scheduleCount,
+                workableMins,
+                neededMins,
+                hasCustomData,
+                isOff: offStatus.isOff,
+                offReasonLabel: offStatus.label
+            };
+        }
+
+        function selectWorkPlanDate(dateStr) {
+            if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return;
+            syncActivePlanToDailyStore();
+            state.workPlan.selectedDate = dateStr;
+            state.workPlan.futureDayAllocations = null; // Reset manual override when changing base date
+            loadDayPlanIntoActiveState(dateStr);
+            saveData();
+            refreshWorkPlanUIForActiveDate();
+        }
+
+        function onCustomPlanDatePick(val) {
+            if (!val) return;
+            selectWorkPlanDate(val);
+        }
+
+        function clearCurrentDatePlan() {
+            const dateStr = getActivePlanDate();
+            const label = formatDateShortJP(dateStr);
+            if (!confirm(`${label} に設定されている作業束数・予定・チェック状態をリセットしますか？`)) return;
+
+            state.workPlan.takeHomeItems = {};
+            state.workPlan.hasSchedule = false;
+            state.workPlan.schedules = [];
+            state.workPlan.checkedBundles = {};
+            state.workPlan.aiPlan = null;
+            state.workPlan.futureDayAllocations = null;
+
+            saveData();
+            refreshWorkPlanUIForActiveDate();
+        }
+
+        function copyTodayRemainingToSelectedDate() {
+            const todayStr = getTodayDateStr();
+            const activeDate = getActivePlanDate();
+            if (activeDate === todayStr) return;
+
+            const todayPlan = state.workPlan.dailyPlans && state.workPlan.dailyPlans[todayStr];
+            if (!todayPlan) {
+                alert('本日の作業計画データが見つかりません。');
+                return;
+            }
+
+            const checkedMap = todayPlan.checkedBundles || {};
+            const newItems = {};
+            let totalB = 0;
+            let totalP = 0;
+
+            state.hoseTypes.forEach(h => {
+                const it = (todayPlan.takeHomeItems && todayPlan.takeHomeItems[h.id]) || { b: 0, p: 0 };
+                let remB = 0;
+                for (let i = 1; i <= (it.b || 0); i++) {
+                    if (!checkedMap[`${h.id}_b_${i}`]) remB++;
+                }
+                const remP = (it.p > 0 && !checkedMap[`${h.id}_odd`]) ? it.p : 0;
+                newItems[h.id] = { b: remB, p: remP };
+                totalB += remB;
+                totalP += (remB * h.bundlePieces) + remP;
+            });
+
+            if (totalB === 0 && totalP === 0) {
+                alert('本日の未完了作業はありません！');
+                return;
+            }
+
+            state.workPlan.takeHomeItems = newItems;
+            state.workPlan.checkedBundles = {};
+            state.workPlan.aiPlan = null;
+            saveData();
+            refreshWorkPlanUIForActiveDate();
+            alert(`📋 本日の未完了分（計 ${totalB}束 / 約${totalP}本）を ${formatDateShortJP(activeDate)} に読み込みました！`);
+        }
+
+        function updateSelectedDateLabels() {
+            const dateStr = getActivePlanDate();
+            const todayStr = getTodayDateStr();
+            const isToday = (dateStr === todayStr);
+            const shortDate = formatDateShortJP(dateStr);
+            const relTag = getRelativeDateTag(dateStr);
+            const displayPrefix = isToday ? '今日' : (relTag === shortDate ? shortDate : `${relTag} (${shortDate})`);
+
+            const dateBadge = document.getElementById('workPlanDateBadge');
+            if (dateBadge) dateBadge.innerText = isToday ? `本日 ${shortDate}` : shortDate;
+
+            const statusPill = document.getElementById('selectedDateStatusPill');
+            if (statusPill) {
+                statusPill.innerText = isToday ? `本日 ${shortDate}` : `${displayPrefix} を編集中`;
+                statusPill.className = isToday
+                    ? 'text-[11px] bg-indigo-600 text-white font-extrabold px-2.5 py-0.5 rounded-full shadow-2xs'
+                    : 'text-[11px] bg-purple-600 text-white font-extrabold px-2.5 py-0.5 rounded-full shadow-2xs';
+            }
+
+            const btnToday = document.getElementById('btnJumpToToday');
+            if (btnToday) btnToday.classList.toggle('hidden', isToday);
+
+            const btnCopyToday = document.getElementById('btnCopyFromTodayRemaining');
+            if (btnCopyToday) btnCopyToday.classList.toggle('hidden', isToday);
+
+            const datePicker = document.getElementById('customPlanDatePicker');
+            if (datePicker) datePicker.value = dateStr;
+
+            const itemsTitle = document.getElementById('workPlanItemsTitle');
+            if (itemsTitle) {
+                itemsTitle.innerText = isToday
+                    ? '📦 持ち帰った作業（束数・本数）'
+                    : `📦 ${displayPrefix} にやる作業（束数・本数）`;
+            }
+
+            const schTitle = document.getElementById('workPlanScheduleSectionTitle');
+            if (schTitle) schTitle.innerText = `🗓️ ${displayPrefix} の予定 & 作業時間`;
+
+            const schCheckLabel = document.getElementById('hasScheduleCheckLabel');
+            if (schCheckLabel) schCheckLabel.innerText = `📌 ${isToday ? '今日' : shortDate}は途中で予定がある（病院・用事・外出など）`;
+
+            const workHrsLabel = document.getElementById('workableHoursLabel');
+            if (workHrsLabel) workHrsLabel.innerText = `${isToday ? '本日' : shortDate}の実質作業可能時間:`;
+
+            const predTitle = document.getElementById('predictionSectionTitle');
+            if (predTitle) predTitle.innerText = `🎯 ${displayPrefix} の作業達成予測`;
+
+            const checkTitle = document.getElementById('checklistSectionTitle');
+            if (checkTitle) checkTitle.innerText = `✅ ${isToday ? '本日' : shortDate}のやること消し込み（束ごとのチェック）`;
+
+            const compLabel = document.getElementById('completedSummaryLabel');
+            if (compLabel) compLabel.innerText = isToday ? '今日やった分' : `${shortDate} 完了分`;
+
+            const recBtnText = document.getElementById('btnRecordSalesText');
+            if (recBtnText) recBtnText.innerText = isToday ? '💾 今日やった分を売上実績に登録' : `💾 ${shortDate} の完了分を売上実績に登録`;
+
+            const nextDateStr = getNextWorkingDateStr(dateStr);
+            const isNextDayTomorrow = (nextDateStr === addDaysToDateStr(dateStr, 1));
+            const carryText = document.getElementById('btnCarryOverText');
+            if (carryText) {
+                carryText.innerText = isNextDayTomorrow
+                    ? `📋 残り分を翌日 (${formatDateShortJP(nextDateStr)}) へセット`
+                    : `📋 残り分を次の稼働日 (${formatDateShortJP(nextDateStr)}) へセット`;
+            }
+        }
+
+        function renderWorkPlanDateBar() {
+            const chipsContainer = document.getElementById('workPlanDateChips');
+            if (!chipsContainer) return;
+            chipsContainer.innerHTML = '';
+
+            const todayStr = getTodayDateStr();
+            const activeDate = getActivePlanDate();
+            const dayNames = ['日', '月', '火', '水', '木', '金', '土'];
+
+            // 納品曜日を取得
+            const monthStr = activeDate.substring(0, 7);
+            const activeSettings = (typeof getActiveSettings === 'function') ? getActiveSettings(monthStr) : { deliveryDays: [1, 4] };
+            const deliveryDays = activeSettings.deliveryDays || [1, 4];
+
+            const quickDates = [];
+            for (let i = 0; i < 7; i++) {
+                const dStr = addDaysToDateStr(todayStr, i);
+                quickDates.push(dStr);
+                const dObj = parseDateStrLocal(dStr);
+                const dow = dObj.getDay();
+                const isDelivery = deliveryDays.includes(dow);
+                const isSelected = (dStr === activeDate);
+                const stats = getDayPlanSummaryStats(dStr);
+                const isOff = stats.isOff;
+
+                const topLabel = i === 0 ? '今日' : (i === 1 ? '明日' : (i === 2 ? '明後日' : `${i}日後`));
+                const dateText = `${dObj.getMonth() + 1}/${dObj.getDate()}(${dayNames[dow]})`;
+
+                let statusBadges = '';
+                if (isOff) {
+                    statusBadges += `<span class="text-[9px] px-1 py-0.2 rounded font-extrabold ${isSelected ? 'bg-rose-400 text-white' : 'bg-rose-100 text-rose-700'}">🛌休み</span>`;
+                }
+                if (stats.bundles > 0) {
+                    statusBadges += `<span class="text-[9px] px-1 py-0.2 rounded font-bold ${isSelected ? 'bg-white/25 text-white' : 'bg-indigo-100 text-indigo-800'}">📦${stats.bundles}束</span>`;
+                }
+                if (stats.scheduleCount > 0) {
+                    statusBadges += `<span class="text-[9px] px-1 py-0.2 rounded font-bold ${isSelected ? 'bg-amber-400/90 text-amber-950' : 'bg-amber-100 text-amber-800'}">📌${stats.scheduleCount}</span>`;
+                }
+                if (!statusBadges) {
+                    statusBadges = `<span class="text-[9px] ${isSelected ? 'text-indigo-200' : 'text-gray-400'}">未設定</span>`;
+                }
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => selectWorkPlanDate(dStr);
+                btn.className = isSelected
+                    ? (isOff
+                        ? 'p-2 rounded-xl border-2 border-rose-500 bg-gradient-to-br from-rose-600 to-pink-600 text-white text-left transition-all shadow-xs cursor-pointer'
+                        : 'p-2 rounded-xl border-2 border-indigo-600 bg-gradient-to-br from-indigo-600 to-purple-600 text-white text-left transition-all shadow-xs cursor-pointer')
+                    : (isOff
+                        ? 'p-2 rounded-xl border border-rose-200 bg-rose-50/60 hover:bg-rose-100/70 text-rose-900 text-left transition-all cursor-pointer'
+                        : `p-2 rounded-xl border text-left transition-all cursor-pointer ${stats.hasCustomData ? 'border-indigo-200 bg-indigo-50/40 hover:bg-indigo-50 text-gray-800' : 'border-gray-200 bg-white hover:bg-gray-50 text-gray-700'}`);
+
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-[10px] font-bold ${isSelected ? 'text-white/90' : (isOff ? 'text-rose-600' : (i === 0 ? 'text-indigo-600' : 'text-gray-500'))}">${topLabel}</span>
+                        ${isDelivery ? `<span class="text-[9px] font-extrabold px-1 rounded ${isSelected ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-700'}" title="納品日">🚚納品</span>` : ''}
+                    </div>
+                    <div class="text-xs font-black mt-0.5 ${isSelected ? 'text-white' : (isOff ? 'text-rose-800' : (dow === 0 ? 'text-red-600' : dow === 6 ? 'text-blue-600' : 'text-gray-900'))}">${dateText}</div>
+                    <div class="flex items-center gap-1 mt-1 flex-wrap">${statusBadges}</div>
+                `;
+                chipsContainer.appendChild(btn);
+            }
+
+            // 7日間以外（過去や1週間より先）に登録されているスケジュール日付を一覧表示
+            const savedRow = document.getElementById('savedFutureDatesRow');
+            const savedList = document.getElementById('savedFutureDatesList');
+            if (savedRow && savedList) {
+                const candidateSet = new Set([
+                    ...Object.keys(state.workPlan.dailyPlans || {}),
+                    ...(state.workPlan.offDates || [])
+                ]);
+                const extraDates = [...candidateSet]
+                    .filter(dStr => !quickDates.includes(dStr) && (dStr === activeDate || getDayPlanSummaryStats(dStr).hasCustomData || (state.workPlan.offDates || []).includes(dStr)))
+                    .sort();
+
+                if (extraDates.length > 0) {
+                    savedRow.classList.remove('hidden');
+                    savedList.innerHTML = '';
+                    extraDates.forEach(dStr => {
+                        const stats = getDayPlanSummaryStats(dStr);
+                        const isSelected = (dStr === activeDate);
+                        const pill = document.createElement('button');
+                        pill.type = 'button';
+                        pill.onclick = () => selectWorkPlanDate(dStr);
+                        pill.className = isSelected
+                            ? 'px-2.5 py-1 rounded-full bg-purple-600 text-white font-bold text-[10.5px] shadow-2xs flex items-center gap-1'
+                            : (stats.isOff
+                                ? 'px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-bold text-[10.5px] flex items-center gap-1 transition-colors'
+                                : 'px-2.5 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-[10.5px] flex items-center gap-1 transition-colors');
+                        pill.innerHTML = `
+                            <span>${stats.isOff ? '🛌' : '📅'} ${formatDateShortJP(dStr)}</span>
+                            ${stats.bundles > 0 ? `<span class="opacity-85">(${stats.bundles}束)</span>` : ''}
+                            ${stats.scheduleCount > 0 ? `<span>📌</span>` : ''}
+                        `;
+                        savedList.appendChild(pill);
+                    });
+                } else {
+                    savedRow.classList.add('hidden');
+                }
+            }
+        }
+
+        function refreshWorkPlanUIForActiveDate() {
+            const wp = state.workPlan;
+            updateSelectedDateLabels();
+            renderOffDaysSettingsUI();
+            renderSelectedDayOffBanner();
+
             if (document.getElementById('workStartTime')) document.getElementById('workStartTime').value = wp.startTime || '09:00';
             if (document.getElementById('workEndTime')) document.getElementById('workEndTime').value = wp.endTime || '18:00';
 
@@ -2950,23 +3739,42 @@
                 toggleScheduleInput(false);
             }
             renderSchedulesList();
-
-            // Sync Break settings
             updateBreakSettingUI();
-
-            if (document.getElementById('customSpeedSec')) document.getElementById('customSpeedSec').value = wp.speedSecPerPiece || 35;
-
-            updateSpeedUI(wp.speedSecPerPiece || 35);
+            renderSpeedSettingsUI();
             setWorkCycleUI(wp.cycle || 'mon');
             renderWorkPlanHoseInputs();
             runLocalPrediction();
 
+            // AIアドバイス枠を選択日のキャッシュに同期
             const cacheKey = getWorkPlanCacheKey();
-            if (state.workPlan?.cachedAdvice && state.workPlan.cachedAdvice[cacheKey]) {
-                displayGeminiAdvice(state.workPlan.cachedAdvice[cacheKey], true);
+            const contentBox = document.getElementById('geminiAdviceContent');
+            const tokenBadge = document.getElementById('geminiTokenSavedBadge');
+            const clearBtn = document.getElementById('btnClearGeminiCache');
+            if (wp.cachedAdvice && wp.cachedAdvice[cacheKey]) {
+                displayGeminiAdvice(wp.cachedAdvice[cacheKey], true);
+            } else if (wp.aiPlan && wp.aiPlan.advice) {
+                displayGeminiAdvice(wp.aiPlan, true);
             } else {
+                if (contentBox) {
+                    contentBox.innerHTML = `
+                        <p class="text-gray-400 italic text-[11px]">
+                            「AIに効率化プランを相談する」ボタンを押すと、${formatDateShortJP(getActivePlanDate())} の予定に合わせた最適な段取りとアドバイスがここに表示されます。
+                        </p>
+                    `;
+                }
+                if (tokenBadge) tokenBadge.classList.add('hidden');
+                if (clearBtn) clearBtn.classList.add('hidden');
                 updateGeminiAdviceUI();
             }
+
+            renderWorkPlanDateBar();
+        }
+
+        function initWorkPlanTab() {
+            purgeLegacyGeminiConfig();
+            updateGeminiKeyStatusUI();
+            ensureActiveDatePlan();
+            refreshWorkPlanUIForActiveDate();
         }
 
         function setWorkCycle(cycle) {
@@ -2990,6 +3798,131 @@
             }
         }
 
+        // ==========================================
+        // ホース別「1束あたり何時間」スピード設定
+        // ==========================================
+        function getDefaultBundleHours(hose) {
+            const legacySec = (state.workPlan && state.workPlan.speedSecPerPiece) || 35;
+            const pieces = (hose && hose.bundlePieces) ? hose.bundlePieces : 80;
+            const hrs = (pieces * legacySec) / 3600;
+            return Math.max(0.1, Math.round(hrs * 10) / 10);
+        }
+
+        function getBundleHoursForHose(hoseOrId) {
+            const hose = typeof hoseOrId === 'string'
+                ? state.hoseTypes.find(h => h.id === hoseOrId)
+                : hoseOrId;
+            if (!hose) return 1.0;
+
+            state.workPlan.bundleHoursByHose = state.workPlan.bundleHoursByHose || {};
+            const val = parseFloat(state.workPlan.bundleHoursByHose[hose.id]);
+            if (!isNaN(val) && val > 0) {
+                return val;
+            }
+            const defVal = getDefaultBundleHours(hose);
+            state.workPlan.bundleHoursByHose[hose.id] = defVal;
+            return defVal;
+        }
+
+        function getBundleDurationMins(hose) {
+            const hrs = getBundleHoursForHose(hose);
+            return Math.max(5, Math.round(hrs * 60));
+        }
+
+        function getOddPiecesDurationMins(hose, pieces) {
+            if (!pieces || pieces <= 0) return 0;
+            const bundleMins = getBundleDurationMins(hose);
+            const bundlePieces = (hose && hose.bundlePieces) ? hose.bundlePieces : 80;
+            return Math.max(5, Math.round((pieces / bundlePieces) * bundleMins));
+        }
+
+        function getSpeedSummaryText() {
+            return state.hoseTypes.map(h => {
+                const hrs = getBundleHoursForHose(h);
+                return `${h.name}: 1束約${hrs}時間(${formatHoursToJP(hrs)})`;
+            }).join(' / ');
+        }
+
+        function renderSpeedSettingsUI() {
+            const container = document.getElementById('workPlanSpeedInputs');
+            if (!container) return;
+            container.innerHTML = '';
+
+            state.hoseTypes.forEach(h => {
+                const hrs = getBundleHoursForHose(h);
+                const minsText = formatHoursToJP(hrs);
+                const secPerPc = Math.round((hrs * 3600) / (h.bundlePieces || 80));
+
+                const card = document.createElement('div');
+                card.className = 'p-2.5 bg-gray-50 border border-gray-200 rounded-lg space-y-1.5';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-extrabold text-gray-800 truncate">${h.name} <span class="text-[10px] font-normal text-gray-400">(1束${h.bundlePieces}本)</span></div>
+                            <div class="text-[10px] text-indigo-700 font-bold" id="speedDesc_${h.id}">1束 約${minsText} <span class="text-gray-400 font-normal">(1本 約${secPerPc}秒)</span></div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="adjustBundleHours('${h.id}', -0.1)"
+                                class="w-6 h-7 rounded bg-white hover:bg-gray-100 border border-gray-300 font-black text-gray-700 flex items-center justify-center transition-colors">−</button>
+                            <div class="flex items-center bg-white border border-indigo-300 rounded px-1.5 py-0.5">
+                                <input type="number" id="speedHrs_${h.id}" min="0.1" max="12" step="0.1" value="${hrs}"
+                                    onchange="onBundleHoursChange('${h.id}', this.value)"
+                                    class="w-12 text-center font-extrabold text-xs text-indigo-900 outline-none">
+                                <span class="text-gray-500 text-[10px] font-bold ml-0.5">時間/束</span>
+                            </div>
+                            <button type="button" onclick="adjustBundleHours('${h.id}', 0.1)"
+                                class="w-6 h-7 rounded bg-white hover:bg-gray-100 border border-gray-300 font-black text-gray-700 flex items-center justify-center transition-colors">＋</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 flex-wrap">
+                        <span class="text-[9.5px] text-gray-400 mr-0.5">よく使う時間:</span>
+                        ${[0.5, 1, 1.5, 2, 2.5, 3].map(preset => `
+                            <button type="button" onclick="setBundleHoursQuick('${h.id}', ${preset})"
+                                class="px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all ${Math.abs(hrs - preset) < 0.01 ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs' : 'bg-white text-gray-600 border-gray-200 hover:border-indigo-400 hover:text-indigo-700'}">
+                                ${preset}時間
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function onBundleHoursChange(hoseId, val) {
+            let num = parseFloat(val);
+            if (isNaN(num) || num < 0.1) num = 0.1;
+            if (num > 12) num = 12;
+            num = Math.round(num * 100) / 100;
+
+            state.workPlan.bundleHoursByHose = state.workPlan.bundleHoursByHose || {};
+            state.workPlan.bundleHoursByHose[hoseId] = num;
+            renderSpeedSettingsUI();
+            renderWorkPlanHoseInputs();
+            saveData();
+            runLocalPrediction();
+        }
+
+        function adjustBundleHours(hoseId, delta) {
+            const cur = getBundleHoursForHose(hoseId);
+            const next = Math.max(0.1, Math.min(12, Math.round((cur + delta) * 10) / 10));
+            onBundleHoursChange(hoseId, next);
+        }
+
+        function setBundleHoursQuick(hoseId, hrs) {
+            onBundleHoursChange(hoseId, hrs);
+        }
+
+        function resetAllBundleHours() {
+            state.workPlan.bundleHoursByHose = {};
+            state.hoseTypes.forEach(h => {
+                state.workPlan.bundleHoursByHose[h.id] = getDefaultBundleHours(h);
+            });
+            renderSpeedSettingsUI();
+            updateWorkPlanTotalSummary();
+            saveData();
+            runLocalPrediction();
+        }
+
         function renderWorkPlanHoseInputs() {
             const container = document.getElementById('workPlanHoseInputs');
             if (!container) return;
@@ -2998,15 +3931,16 @@
             state.hoseTypes.forEach(h => {
                 const item = (state.workPlan.takeHomeItems && state.workPlan.takeHomeItems[h.id]) || { b: 0, p: 0 };
                 const bundlePrice = Math.round(h.pricePerPiece * h.bundlePieces * 10) / 10;
+                const bundleHrs = getBundleHoursForHose(h);
 
                 const row = document.createElement('div');
                 row.className = 'flex items-center justify-between gap-2 p-2 bg-gray-50 border border-gray-200 rounded-lg text-xs';
                 row.innerHTML = `
-                    <div class="flex-1">
-                        <div class="font-bold text-gray-800">${h.name}</div>
-                        <div class="text-[10px] text-gray-400">1束${h.bundlePieces}本 (¥${bundlePrice.toLocaleString()})</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="font-bold text-gray-800 truncate">${h.name}</div>
+                        <div class="text-[10px] text-gray-400">1束${h.bundlePieces}本 (¥${bundlePrice.toLocaleString()} / 約${bundleHrs}時間)</div>
                     </div>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-1.5 shrink-0">
                         <div class="flex items-center bg-white border border-gray-300 rounded px-1.5 py-0.5">
                             <input type="number" min="0" value="${item.b || 0}" id="wp_b_${h.id}" onchange="onWorkPlanQtyChange()" class="w-12 text-center font-bold text-xs outline-none">
                             <span class="text-gray-400 text-[10px] ml-0.5">束</span>
@@ -3042,6 +3976,7 @@
             let totalBundles = 0;
             let totalPcs = 0;
             let totalAmount = 0;
+            let totalMins = 0;
 
             state.hoseTypes.forEach(h => {
                 const item = (state.workPlan.takeHomeItems && state.workPlan.takeHomeItems[h.id]) || { b: 0, p: 0 };
@@ -3049,20 +3984,21 @@
                 const pcs = (item.b * h.bundlePieces) + item.p;
                 totalPcs += pcs;
                 totalAmount += (pcs * h.pricePerPiece);
+                totalMins += (item.b * getBundleDurationMins(h)) + getOddPiecesDurationMins(h, item.p);
             });
 
             const summaryEl = document.getElementById('workPlanTotalSummary');
             if (summaryEl) {
-                summaryEl.innerText = `計 ${totalBundles} 束 (約 ${totalPcs.toLocaleString()} 本) / ¥${Math.round(totalAmount).toLocaleString()}`;
+                const timePart = totalMins > 0 ? ` / 目安 ${formatMinsShort(totalMins)}` : '';
+                summaryEl.innerText = `計 ${totalBundles} 束 (${totalPcs.toLocaleString()}本 / ¥${Math.round(totalAmount).toLocaleString()}${timePart})`;
             }
         }
 
         // Auto-load bundles from calendar plan or suggestion
         function loadNextScheduledBundlesToWorkPlan() {
-            const today = new Date();
-            const offset = today.getTimezoneOffset() * 60000;
-            const todayStr = (new Date(today - offset)).toISOString().substring(0, 10);
-            const selectedMonthStr = document.getElementById('monthSelector').value;
+            const todayStr = getTodayDateStr();
+            const activeDate = getActivePlanDate();
+            const selectedMonthStr = document.getElementById('monthSelector')?.value || activeDate.substring(0, 7);
             const activeSettings = getActiveSettings(selectedMonthStr);
             const dailyTotals = {};
             state.records.forEach(r => {
@@ -3071,69 +4007,28 @@
                 }
             });
             const schedule = calculateDynamicSchedule(selectedMonthStr, activeSettings, 0, dailyTotals, todayStr);
-            const nextDate = schedule.futureDates[0];
+            const targetDate = (state.plans[activeDate] ? activeDate : schedule.futureDates[0]);
 
-            let loaded = false;
-            if (nextDate && state.plans[nextDate]) {
-                // Has manual plan for next date
-                state.workPlan.takeHomeItems = JSON.parse(JSON.stringify(state.plans[nextDate]));
-                loaded = true;
-            } else if (nextDate && schedule.dailySuggestions[nextDate]) {
-                // Has dynamic suggestion
-                const sug = schedule.dailySuggestions[nextDate];
+            if (targetDate && state.plans[targetDate]) {
+                state.workPlan.takeHomeItems = JSON.parse(JSON.stringify(state.plans[targetDate]));
+            } else if (targetDate && schedule.dailySuggestions[targetDate]) {
+                const sug = schedule.dailySuggestions[targetDate];
                 state.workPlan.takeHomeItems = {};
                 sug.details.forEach(d => {
                     state.workPlan.takeHomeItems[d.id] = { b: d.bundles, p: 0 };
                 });
-                loaded = true;
             } else if (state.hoseTypes.length > 0) {
-                // Default fallback
                 state.workPlan.takeHomeItems = {
                     'h_8': { b: 2, p: 0 },
                     'h_65': { b: 2, p: 0 },
                     'h_45': { b: 3, p: 0 }
                 };
-                loaded = true;
             }
 
             renderWorkPlanHoseInputs();
             saveData();
             runLocalPrediction();
-            alert('📅 次回の納品予定・提案束数を反映しました！');
-        }
-
-        // Speed presets
-        function setSpeedPreset(sec) {
-            sec = parseInt(sec);
-            state.workPlan.speedSecPerPiece = sec;
-            const customInput = document.getElementById('customSpeedSec');
-            if (customInput) customInput.value = sec;
-            updateSpeedUI(sec);
-            saveData();
-            runLocalPrediction();
-        }
-
-        function onCustomSpeedChange(val) {
-            const sec = Math.max(10, Math.min(180, parseInt(val) || 35));
-            state.workPlan.speedSecPerPiece = sec;
-            updateSpeedUI(sec);
-            saveData();
-            runLocalPrediction();
-        }
-
-        function updateSpeedUI(sec) {
-            const label = document.getElementById('pacePerPieceLabel');
-            if (label) label.innerText = `1本あたり 約${sec}秒`;
-
-            [25, 35, 45].forEach(s => {
-                const btn = document.getElementById(`speedBtn${s}`);
-                if (!btn) return;
-                if (s === sec) {
-                    btn.className = 'speed-preset-btn p-1.5 rounded border border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-[11px] transition-all';
-                } else {
-                    btn.className = 'speed-preset-btn p-1.5 rounded border border-gray-200 hover:border-indigo-500 text-[11px] font-semibold transition-all';
-                }
-            });
+            alert('📅 カレンダーの納品予定・提案束数を反映しました！');
         }
 
         // ==========================================
@@ -3465,6 +4360,10 @@
         // ==========================================
         function runLocalPrediction() {
             const wp = state.workPlan;
+            const activeDate = getActivePlanDate();
+            const offStatus = getDayOffStatus(activeDate);
+            const isOffDay = offStatus.isOff;
+
             const startMin = timeToMinutes(wp.startTime || '09:00');
             const endMin = timeToMinutes(wp.endTime || '18:00');
             const hasSchedule = !!wp.hasSchedule && wp.schedules && wp.schedules.length > 0;
@@ -3474,39 +4373,40 @@
                 ? [...wp.schedules].sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start))
                 : [];
 
-            // Compute work slots between schedules
+            // Compute work slots between schedules (empty if this day is an off-day)
             const workSlots = [];
-            let curSlotMin = startMin;
-            let noResumeTriggered = false;
+            if (!isOffDay) {
+                let curSlotMin = startMin;
+                let noResumeTriggered = false;
 
-            sortedSchedules.forEach(sch => {
-                if (noResumeTriggered) return;
-                const sStart = Math.max(startMin, timeToMinutes(sch.start));
-                const sEnd = Math.max(sStart, timeToMinutes(sch.end));
+                sortedSchedules.forEach(sch => {
+                    if (noResumeTriggered) return;
+                    const sStart = Math.max(startMin, timeToMinutes(sch.start));
+                    const sEnd = Math.max(sStart, timeToMinutes(sch.end));
 
-                if (sStart > curSlotMin) {
-                    workSlots.push({ start: curSlotMin, end: Math.min(endMin, sStart), beforeSchedule: sch });
+                    if (sStart > curSlotMin) {
+                        workSlots.push({ start: curSlotMin, end: Math.min(endMin, sStart), beforeSchedule: sch });
+                    }
+                    curSlotMin = Math.max(curSlotMin, sEnd);
+                    if (sch.noResume) {
+                        noResumeTriggered = true;
+                    }
+                });
+
+                if (!noResumeTriggered && curSlotMin < endMin) {
+                    workSlots.push({ start: curSlotMin, end: endMin, beforeSchedule: null });
                 }
-                curSlotMin = Math.max(curSlotMin, sEnd);
-                if (sch.noResume) {
-                    noResumeTriggered = true;
-                }
-            });
-
-            if (!noResumeTriggered && curSlotMin < endMin) {
-                workSlots.push({ start: curSlotMin, end: endMin, beforeSchedule: null });
             }
 
             // Total time span across all work slots
             const totalWorkableMins = workSlots.reduce((sum, s) => sum + Math.max(0, s.end - s.start), 0);
 
-            // Calculate bundles & pieces
-            const speedSec = wp.speedSecPerPiece || 35;
+            // Calculate bundles & pieces using per-hose hours/bundle settings
             const bundleTasks = []; // Flattened array of individual bundles for scheduling
 
             state.hoseTypes.forEach(h => {
                 const item = (wp.takeHomeItems && wp.takeHomeItems[h.id]) || { b: 0, p: 0 };
-                const bundleDurationMins = Math.round((h.bundlePieces * speedSec) / 60);
+                const bundleDurationMins = getBundleDurationMins(h);
 
                 for (let bIndex = 1; bIndex <= item.b; bIndex++) {
                     bundleTasks.push({
@@ -3521,7 +4421,7 @@
                 }
 
                 if (item.p > 0) {
-                    const oddDurationMins = Math.max(5, Math.round((item.p * speedSec) / 60));
+                    const oddDurationMins = getOddPiecesDurationMins(h, item.p);
                     bundleTasks.push({
                         id: `${h.id}_odd`,
                         hoseId: h.id,
@@ -3543,30 +4443,55 @@
                     const idxB = pIds.indexOf(b.hoseId);
                     if (idxA !== -1 && idxB !== -1) {
                         if (idxA !== idxB) return idxA - idxB;
-                        return a.pieces - b.pieces;
+                        return a.durationMins - b.durationMins;
                     }
                     if (idxA !== -1) return -1;
                     if (idxB !== -1) return 1;
-                    return a.pieces - b.pieces;
+                    return a.durationMins - b.durationMins;
                 });
             } else {
-                // Default sorting: lighter bundles first (e.g. 60pcs -> 80pcs -> 130pcs)
-                bundleTasks.sort((a, b) => a.pieces - b.pieces);
+                // Default sorting: shorter duration bundles first
+                bundleTasks.sort((a, b) => a.durationMins - b.durationMins || a.pieces - b.pieces);
             }
 
             // Build Timeline & Checklist (Returns planned breaks & placed timeline items)
             const { timelineItems, plannedBreakMins } = renderTimelineAndChecklist(bundleTasks, workSlots, sortedSchedules, hasSchedule);
 
+            // お休み日の場合はタイムテーブルに分かりやすいお休みカードを表示
+            if (isOffDay) {
+                const timelineContainer = document.getElementById('workTimelineList');
+                if (timelineContainer) {
+                    const offNotice = document.createElement('div');
+                    offNotice.className = 'p-4 bg-rose-50 border-2 border-rose-200 rounded-xl text-xs text-rose-900 space-y-2';
+                    offNotice.innerHTML = `
+                        <div class="flex items-center gap-2 font-extrabold text-sm">
+                            <span class="text-xl">🛌</span>
+                            <span>${formatDateShortJP(activeDate)} は作業お休み日です（${offStatus.label}）</span>
+                        </div>
+                        <p class="text-[11px] text-rose-700 leading-relaxed">
+                            この日は作業を入れない設定になっています。下の「先のスケジュールプランナー」でも自動的にスキップされ、稼働できる日へ作業が振り分けられます。
+                        </p>
+                        <button type="button" onclick="toggleDateOffStatus('${activeDate}')"
+                            class="px-3 py-1.5 bg-white hover:bg-rose-100 border border-rose-300 text-rose-800 font-bold rounded-lg text-[11px] transition-colors cursor-pointer">
+                            💼 ${offStatus.reason === 'weekly' ? 'この日だけ作業日に切り替える' : 'お休みを解除して作業日にする'}
+                        </button>
+                    `;
+                    timelineContainer.prepend(offNotice);
+                }
+            }
+
             // Calculate net workable hours (total slot minutes minus planned breaks if enabled)
             const hasBreak = wp.hasBreak !== false;
-            const netWorkableMins = Math.max(0, totalWorkableMins - (hasBreak ? plannedBreakMins : 0));
+            const netWorkableMins = isOffDay ? 0 : Math.max(0, totalWorkableMins - (hasBreak ? plannedBreakMins : 0));
             const netHours = Math.floor(netWorkableMins / 60);
             const netRemainingMins = netWorkableMins % 60;
 
             // Update Workable Hours preview
             const hoursEl = document.getElementById('calcWorkableHours');
             if (hoursEl) {
-                if (hasBreak && plannedBreakMins > 0) {
+                if (isOffDay) {
+                    hoursEl.innerHTML = `<span class="text-rose-600 font-extrabold">0 時間 0 分</span> <span class="text-[11px] text-rose-600 font-bold">(🛌 お休み設定中)</span>`;
+                } else if (hasBreak && plannedBreakMins > 0) {
                     hoursEl.innerHTML = `実作業 <b>約 ${netHours} 時間 ${netRemainingMins} 分</b> <span class="text-[11px] text-emerald-700 font-semibold">(休憩: 計${plannedBreakMins}分)</span>`;
                 } else {
                     const totalH = Math.floor(totalWorkableMins / 60);
@@ -3580,7 +4505,7 @@
             const beforeTag = document.getElementById('beforeScheduleHoursTag');
             const beforeVal = document.getElementById('beforeScheduleHoursVal');
             if (beforeTag && beforeVal) {
-                if (hasSchedule && sortedSchedules.length > 0) {
+                if (!isOffDay && hasSchedule && sortedSchedules.length > 0) {
                     beforeTag.classList.remove('hidden');
                     const bH = Math.floor(firstSlotMins / 60);
                     const bM = firstSlotMins % 60;
@@ -3591,7 +4516,6 @@
             }
 
             // Calculate tasks completed before the FIRST schedule directly from the rendered timeline items
-            // This guarantees 100% exact match between timetable and the callout card!
             const firstSch = (hasSchedule && sortedSchedules.length > 0) ? sortedSchedules[0] : null;
             const firstSchStartMin = firstSch ? timeToMinutes(firstSch.start) : 999999;
             const beforeWorkItems = timelineItems.filter(it => it.type === 'work' && it.end <= firstSchStartMin);
@@ -3604,7 +4528,7 @@
             const calloutTime = document.getElementById('calloutScheduleTime');
             const calloutDetail = document.getElementById('beforeScheduleDetailText');
 
-            if (hasSchedule && sortedSchedules.length > 0 && calloutArea && calloutDetail) {
+            if (!isOffDay && hasSchedule && sortedSchedules.length > 0 && calloutArea && calloutDetail) {
                 calloutArea.classList.remove('hidden');
                 const schTitleText = firstSch.title ? ` (${firstSch.title})` : '';
                 calloutTime.innerText = `${firstSch.start}${schTitleText}`;
@@ -3635,17 +4559,21 @@
             // Overall Prediction Badge
             const badge = document.getElementById('predictionBadge');
             const totalNeededMins = bundleTasks.reduce((sum, t) => sum + t.durationMins, 0);
+            const activeDateLabel = getRelativeDateTag(activeDate);
 
             if (badge) {
-                if (bundleTasks.length === 0) {
+                if (isOffDay) {
+                    badge.innerText = `🛌 ${activeDateLabel}は作業お休み日`;
+                    badge.className = 'text-xs px-2.5 py-0.5 rounded-full font-bold bg-rose-100 text-rose-800 border border-rose-300';
+                } else if (bundleTasks.length === 0) {
                     badge.innerText = '束数を入力してください';
                     badge.className = 'text-xs px-2.5 py-0.5 rounded-full font-bold bg-gray-100 text-gray-600';
                 } else if (netWorkableMins >= totalNeededMins) {
-                    badge.innerText = '🎉 今日中に全量完了できる見込み';
+                    badge.innerText = `🎉 ${activeDateLabel}中に全量完了できる見込み`;
                     badge.className = 'text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
                 } else {
                     const completionPct = Math.min(100, Math.round((netWorkableMins / totalNeededMins) * 100));
-                    badge.innerText = `今日約 ${completionPct}% 完了目安 (残りは別日へ配分)`;
+                    badge.innerText = `${activeDateLabel} 約 ${completionPct}% 完了目安 (残りは別日へ配分)`;
                     badge.className = 'text-xs px-2.5 py-0.5 rounded-full font-bold bg-indigo-100 text-indigo-800 border border-indigo-300';
                 }
             }
@@ -3654,7 +4582,11 @@
             updateAiPlanBanner();
             updateGeminiAdviceUI();
 
-            // Update Future Plan Simulator (今日やった分を元にした先の予定)
+            // Sync current active state into dailyPlans and refresh Date Bar badges
+            syncActivePlanToDailyStore();
+            renderWorkPlanDateBar();
+
+            // Update Future Plan Simulator (先のスケジュールプランナー)
             updateFuturePlanSimulator(bundleTasks);
         }
 
@@ -3858,7 +4790,7 @@
                         <span class="font-semibold truncate">${item.title}</span>
                         ${extraBadge}
                     </div>
-                    ${item.duration ? `<span class="text-[10px] opacity-75 font-bold shrink-0">${item.duration}分</span>` : ''}
+                    ${item.duration ? `<span class="text-[10px] opacity-75 font-bold shrink-0">${formatMinsShort(item.duration)}</span>` : ''}
                 `;
                 timelineContainer.appendChild(el);
             });
@@ -3894,7 +4826,7 @@
                         <span class="text-gray-500 whitespace-nowrap">(${task.bundleNum === '端数' ? '端数' : task.bundleNum + '束目'}: ${task.pieces}本)</span>
                         ${timingBadge}
                     </div>
-                    <span class="text-[11px] font-semibold shrink-0 ${isChecked ? 'text-indigo-600' : 'text-gray-400'}">約 ${task.durationMins} 分</span>
+                    <span class="text-[11px] font-semibold shrink-0 ${isChecked ? 'text-indigo-600' : 'text-gray-400'}">約 ${formatMinsShort(task.durationMins)}</span>
                 `;
                 checklistContainer.appendChild(row);
             });
@@ -3920,6 +4852,7 @@
         // 今日やった分を元にした先の予定シミュレーター & 連動ロジック
         // ==========================================
         let currentBundleTasksCache = [];
+        let currentFuturePacingPlan = []; // [{ dateStr, dayIdx, tasks, itemsMap, neededMins }]
 
         function checkAllBundles(isCheckAll) {
             state.workPlan.checkedBundles = state.workPlan.checkedBundles || {};
@@ -3935,10 +4868,127 @@
         }
 
         function onFuturePlanDaysChange(val) {
-            const days = parseInt(val) || 2;
+            const days = Math.max(1, Math.min(7, parseInt(val) || 2));
             state.workPlan.customFutureDays = days;
+            state.workPlan.futureDayAllocations = null; // 日数変更時は均等配分にリセット
             saveData();
             runLocalPrediction();
+        }
+
+        function resetFutureDayAllocations() {
+            state.workPlan.futureDayAllocations = null;
+            saveData();
+            runLocalPrediction();
+        }
+
+        function adjustFutureDayBundles(workDayIdx, delta) {
+            const wp = state.workPlan;
+            const checkedMap = wp.checkedBundles || {};
+            const remainingTasks = currentBundleTasksCache.filter(t => !checkedMap[t.id]);
+            const totalRem = remainingTasks.length;
+            const workCount = currentFuturePacingPlan.length;
+            if (workCount <= 1 || totalRem === 0) return;
+
+            let allocs = Array.isArray(wp.futureDayAllocations) && wp.futureDayAllocations.length === workCount
+                ? [...wp.futureDayAllocations]
+                : currentFuturePacingPlan.map(p => p.tasks.length);
+
+            if (allocs.length !== workCount) return;
+
+            if (delta > 0) {
+                let donorIdx = -1;
+                for (let i = workCount - 1; i >= 0; i--) {
+                    if (i !== workDayIdx && allocs[i] > 0) {
+                        donorIdx = i;
+                        break;
+                    }
+                }
+                if (donorIdx === -1) return;
+                allocs[workDayIdx] += 1;
+                allocs[donorIdx] -= 1;
+            } else if (delta < 0) {
+                if (allocs[workDayIdx] <= 0) return;
+                const receiverIdx = (workDayIdx + 1 < workCount) ? workDayIdx + 1 : workDayIdx - 1;
+                if (receiverIdx < 0 || receiverIdx >= workCount) return;
+                allocs[workDayIdx] -= 1;
+                allocs[receiverIdx] += 1;
+            }
+
+            wp.futureDayAllocations = allocs;
+            saveData();
+            updateFuturePlanSimulator(currentBundleTasksCache);
+        }
+
+        function tasksArrayToTakeHomeMap(tasks) {
+            const map = {};
+            state.hoseTypes.forEach(h => {
+                map[h.id] = { b: 0, p: 0 };
+            });
+            (tasks || []).forEach(t => {
+                if (!map[t.hoseId]) map[t.hoseId] = { b: 0, p: 0 };
+                if (t.bundleNum === '端数') {
+                    map[t.hoseId].p += t.pieces;
+                } else {
+                    map[t.hoseId].b += 1;
+                }
+            });
+            return map;
+        }
+
+        function applyFuturePacingToDailyPlans() {
+            if (!currentFuturePacingPlan || currentFuturePacingPlan.length === 0) {
+                alert('割り振る先のスケジュールがありません。');
+                return;
+            }
+
+            const activeDays = currentFuturePacingPlan.filter(p => p.tasks.length > 0);
+            if (activeDays.length === 0) {
+                alert('割り振る残り束数がありません。');
+                return;
+            }
+
+            const summaryLines = activeDays.map(p => `・${formatDateShortJP(p.dateStr)}: ${p.tasks.length}束 (目安 ${formatMinsShort(p.neededMins)})`).join('\n');
+            if (!confirm(`以下の内容で各日のスケジュール（作業束数）を一括セットしますか？\n\n${summaryLines}\n\n※各日にすでに登録済みの作業時間・途中予定はそのまま保持されます。`)) {
+                return;
+            }
+
+            syncActivePlanToDailyStore();
+            state.workPlan.dailyPlans = state.workPlan.dailyPlans || {};
+
+            currentFuturePacingPlan.forEach(p => {
+                const existing = state.workPlan.dailyPlans[p.dateStr] || createDefaultDayPlan(state.workPlan);
+                existing.takeHomeItems = tasksArrayToTakeHomeMap(p.tasks);
+                existing.checkedBundles = {};
+                existing.aiPlan = null;
+                state.workPlan.dailyPlans[p.dateStr] = existing;
+            });
+
+            saveData();
+            renderWorkPlanDateBar();
+            updateFuturePlanSimulator(currentBundleTasksCache);
+
+            alert(`📅 ${activeDays.length}日分の先スケジュールを一括セットしました！\n上部「📅 スケジュールを組む日」または各日の「✏️ 予定を組む」ボタンから、各日の細かい時間割や途中予定を編集できます。`);
+        }
+
+        function openFutureDayEditor(targetDateStr, dayZeroIdx) {
+            syncActivePlanToDailyStore();
+            state.workPlan.dailyPlans = state.workPlan.dailyPlans || {};
+
+            const planItem = currentFuturePacingPlan[dayZeroIdx];
+            const existing = state.workPlan.dailyPlans[targetDateStr];
+            const existingStats = getDayPlanSummaryStats(targetDateStr);
+
+            // 対象日の束数がまだ0なら、今回割り当てられた束数を自動でセットしてから開く
+            if (planItem && planItem.tasks.length > 0 && existingStats.bundles === 0 && existingStats.pieces === 0) {
+                const targetPlan = existing || createDefaultDayPlan(state.workPlan);
+                targetPlan.takeHomeItems = tasksArrayToTakeHomeMap(planItem.tasks);
+                targetPlan.checkedBundles = {};
+                state.workPlan.dailyPlans[targetDateStr] = targetPlan;
+            }
+
+            selectWorkPlanDate(targetDateStr);
+            const card = document.getElementById('workPlanDateSelectorCard');
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         function updateFuturePlanSimulator(bundleTasks) {
@@ -3948,6 +4998,7 @@
 
             const wp = state.workPlan;
             const checkedMap = wp.checkedBundles || {};
+            const baseDateStr = getActivePlanDate();
 
             const completedTasks = currentBundleTasksCache.filter(t => !!checkedMap[t.id]);
             const remainingTasks = currentBundleTasksCache.filter(t => !checkedMap[t.id]);
@@ -3959,10 +5010,8 @@
             const remainingBundles = remainingTasks.length;
             const remainingPieces = remainingTasks.reduce((sum, t) => sum + t.pieces, 0);
             const remainingDurationMins = remainingTasks.reduce((sum, t) => sum + t.durationMins, 0);
-            const remH = Math.floor(remainingDurationMins / 60);
-            const remM = remainingDurationMins % 60;
 
-            // Update Today vs Remaining Cards
+            // Update Completed vs Remaining Cards
             const compEl = document.getElementById('futurePlanTodayCompleted');
             const compAmtEl = document.getElementById('futurePlanTodayAmount');
             const compBadge = document.getElementById('completedBadgeCount');
@@ -3974,38 +5023,36 @@
             const remHoursEl = document.getElementById('futurePlanRemainingHours');
             const remBadge = document.getElementById('remainingBadgeCount');
             if (remEl) remEl.innerText = `${remainingBundles} 束 (${remainingPieces}本)`;
-            if (remHoursEl) remHoursEl.innerText = `必要時間: 約 ${remH}時間${remM}分`;
+            if (remHoursEl) remHoursEl.innerText = `必要時間: 約 ${formatMinsShort(remainingDurationMins)}`;
             if (remBadge) remBadge.innerText = `残り ${remainingBundles}束`;
 
             // Calculate default remaining days until deadline
             const cycle = wp.cycle || 'mon';
-            const today = new Date();
-            const todayDOW = today.getDay(); // 0: Sun, 1: Mon, ..., 6: Sat
+            const baseDateObj = parseDateStrLocal(baseDateStr);
+            const baseDOW = baseDateObj.getDay();
             let defaultRemainingDays = 2;
             let cycleDeadlineText = '';
 
             if (cycle === 'mon') {
-                // Delivery is Thursday (Day 4)
                 cycleDeadlineText = '木曜納品まで';
-                if (todayDOW === 1) defaultRemainingDays = 2; // Tue, Wed
-                else if (todayDOW === 2) defaultRemainingDays = 1; // Wed
-                else if (todayDOW === 3) defaultRemainingDays = 1; // Today/Wed
+                if (baseDOW === 1) defaultRemainingDays = 2;
+                else if (baseDOW === 2) defaultRemainingDays = 1;
+                else if (baseDOW === 3) defaultRemainingDays = 1;
                 else defaultRemainingDays = 2;
             } else {
-                // Delivery is Monday (Day 1)
                 cycleDeadlineText = '月曜納品まで';
-                if (todayDOW === 4) defaultRemainingDays = 3; // Fri, Sat, Sun
-                else if (todayDOW === 5) defaultRemainingDays = 2; // Sat, Sun
-                else if (todayDOW === 6) defaultRemainingDays = 1; // Sun
-                else if (todayDOW === 0) defaultRemainingDays = 1; // Sun
+                if (baseDOW === 4) defaultRemainingDays = 3;
+                else if (baseDOW === 5) defaultRemainingDays = 2;
+                else if (baseDOW === 6) defaultRemainingDays = 1;
+                else if (baseDOW === 0) defaultRemainingDays = 1;
                 else defaultRemainingDays = 3;
             }
 
-            const chosenDays = wp.customFutureDays || defaultRemainingDays;
+            const chosenDays = Math.max(1, Math.min(7, wp.customFutureDays || defaultRemainingDays));
 
             const deadlineTag = document.getElementById('futurePlanCycleDeadlineTag');
             if (deadlineTag) {
-                deadlineTag.innerText = `${cycleDeadlineText} (残り約${chosenDays}日配分)`;
+                deadlineTag.innerText = `${cycleDeadlineText} (${chosenDays}日間に配分)`;
             }
 
             const daysSelect = document.getElementById('futurePlanDaysSelect');
@@ -4015,85 +5062,234 @@
 
             // Render pacing breakdown
             const pacingList = document.getElementById('futurePlanPacingList');
+            const applyBtnWrap = document.getElementById('applyFuturePacingBtnWrap');
             if (!pacingList) return;
             pacingList.innerHTML = '';
+            currentFuturePacingPlan = [];
 
             if (bundleTasks.length === 0) {
-                pacingList.innerHTML = '<div class="text-gray-400 text-[11px] p-2 text-center">持ち帰り作業の束数を指定すると、先の予定が自動計算されます。</div>';
+                if (applyBtnWrap) applyBtnWrap.classList.add('hidden');
+                pacingList.innerHTML = '<div class="text-gray-400 text-[11px] p-2 text-center">作業の束数を指定すると、先の日別スケジュール配分が自動計算されます。</div>';
                 return;
             }
 
             if (remainingBundles === 0) {
+                if (applyBtnWrap) applyBtnWrap.classList.add('hidden');
                 pacingList.innerHTML = `
                     <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900 flex items-center gap-2.5">
                         <span class="text-xl">🎉</span>
                         <div class="text-xs font-bold leading-snug">
-                            持ち帰り作業は全量完了しました！お疲れ様でした。<br>
-                            <span class="font-normal text-emerald-700 text-[11px]">次回納品日（${cycle === 'mon' ? '木曜日' : '月曜日'}）に持参する準備が完了しています。</span>
+                            この日の予定作業は全量完了しました！お疲れ様でした。<br>
+                            <span class="font-normal text-emerald-700 text-[11px]">次回納品日（${cycle === 'mon' ? '木曜日' : '月曜日'}）に向けて順調です。</span>
                         </div>
                     </div>
                 `;
                 return;
             }
 
-            // Distribute remaining bundles across chosenDays
-            const basePerDay = Math.floor(remainingBundles / chosenDays);
-            let remainder = remainingBundles % chosenDays;
+            if (applyBtnWrap) applyBtnWrap.classList.remove('hidden');
 
-            const dayNamesMap = ['日', '月', '火', '水', '木', '金', '土'];
-            const todayTime = today.getTime();
+            // お休み日・お休み曜日をスキップしつつ、稼働日を chosenDays 日分ピックアップ（最大30日先まで探索）
+            const timelineDates = []; // [{ dateStr, dayOffset, offStatus }]
+            const workingDates = [];
+            for (let offset = 1; offset <= 30 && workingDates.length < chosenDays; offset++) {
+                const dStr = addDaysToDateStr(baseDateStr, offset);
+                const offStatus = getDayOffStatus(dStr);
+                timelineDates.push({ dateStr: dStr, dayOffset: offset, offStatus });
+                if (!offStatus.isOff) {
+                    workingDates.push(dStr);
+                }
+            }
 
-            for (let dayIdx = 1; dayIdx <= chosenDays; dayIdx++) {
-                const targetDayBundles = basePerDay + (remainder > 0 ? 1 : 0);
-                if (remainder > 0) remainder--;
+            if (workingDates.length === 0) {
+                if (applyBtnWrap) applyBtnWrap.classList.add('hidden');
+                pacingList.innerHTML = `
+                    <div class="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-xs font-bold leading-relaxed">
+                        🛌 今後30日間がすべて「作業お休み」に設定されています。<br>
+                        <span class="font-normal text-[11px]">上部の「作業しない曜日」からいずれかの曜日のお休み設定を解除すると自動配分されます。</span>
+                    </div>
+                `;
+                return;
+            }
 
-                const targetDate = new Date(todayTime + (dayIdx * 24 * 60 * 60 * 1000));
-                const targetDOWName = dayNamesMap[targetDate.getDay()];
-                const dayLabel = dayIdx === 1
-                    ? `明日 (${targetDate.getMonth() + 1}/${targetDate.getDate()} ${targetDOWName})`
-                    : `${dayIdx}日後 (${targetDate.getMonth() + 1}/${targetDate.getDate()} ${targetDOWName})`;
+            const effectiveWorkDays = workingDates.length;
 
-                const dayMins = Math.round((targetDayBundles / (remainingBundles || 1)) * remainingDurationMins);
-                const dayH = Math.floor(dayMins / 60);
-                const dayM = dayMins % 60;
-                const timeText = dayH > 0 ? `${dayH}時間${dayM}分` : `${dayM}分`;
+            // Compute allocation counts across working days only
+            let allocs = null;
+            if (Array.isArray(wp.futureDayAllocations) && wp.futureDayAllocations.length === effectiveWorkDays) {
+                const sumAlloc = wp.futureDayAllocations.reduce((s, n) => s + (parseInt(n) || 0), 0);
+                if (sumAlloc === remainingBundles) {
+                    allocs = wp.futureDayAllocations.map(n => Math.max(0, parseInt(n) || 0));
+                }
+            }
+            if (!allocs) {
+                allocs = [];
+                const basePerDay = Math.floor(remainingBundles / effectiveWorkDays);
+                let remainder = remainingBundles % effectiveWorkDays;
+                for (let i = 0; i < effectiveWorkDays; i++) {
+                    allocs.push(basePerDay + (remainder > 0 ? 1 : 0));
+                    if (remainder > 0) remainder--;
+                }
+            }
+
+            const monthStr = baseDateStr.substring(0, 7);
+            const activeSettings = (typeof getActiveSettings === 'function') ? getActiveSettings(monthStr) : { deliveryDays: [1, 4] };
+            const deliveryDays = activeSettings.deliveryDays || [1, 4];
+
+            let taskCursor = 0;
+            let workIdx = 0;
+            let skippedOffCount = 0;
+
+            timelineDates.forEach(entry => {
+                const targetDateStr = entry.dateStr;
+                const targetDateObj = parseDateStrLocal(targetDateStr);
+                const isDeliveryDay = deliveryDays.includes(targetDateObj.getDay());
+                const relTag = getRelativeDateTag(targetDateStr);
+                const shortJP = formatDateShortJP(targetDateStr);
+                const dayTitle = relTag === shortJP ? `${entry.dayOffset}日後 (${shortJP})` : `${relTag} (${shortJP})`;
+
+                if (entry.offStatus.isOff) {
+                    skippedOffCount++;
+                    const offRow = document.createElement('div');
+                    offRow.className = 'p-2 bg-rose-50/70 border border-rose-200 rounded-xl text-xs flex items-center justify-between gap-2';
+                    offRow.innerHTML = `
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-5 h-5 rounded-full bg-rose-400 text-white font-extrabold text-[10px] flex items-center justify-center shrink-0">休</span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-rose-900 flex items-center gap-1.5 flex-wrap">
+                                    <span>${dayTitle}</span>
+                                    <span class="text-[9.5px] bg-rose-100 text-rose-700 border border-rose-200 px-1.5 py-0.2 rounded font-extrabold">🛌 ${entry.offStatus.label}</span>
+                                    ${isDeliveryDay ? '<span class="text-[9.5px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-bold">🚚 納品日</span>' : ''}
+                                </div>
+                                <div class="text-[10px] text-rose-700">作業お休みのため自動スキップ（0束）</div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="toggleDateOffStatus('${targetDateStr}')"
+                            class="px-2 py-1 text-[10px] font-bold bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-lg shrink-0 transition-colors cursor-pointer">
+                            💼 作業日にする
+                        </button>
+                    `;
+                    pacingList.appendChild(offRow);
+                    return;
+                }
+
+                const curWorkIdx = workIdx;
+                workIdx++;
+                const countForDay = allocs[curWorkIdx];
+                const dayTasks = remainingTasks.slice(taskCursor, taskCursor + countForDay);
+                taskCursor += countForDay;
+                const neededMins = dayTasks.reduce((s, t) => s + t.durationMins, 0);
+
+                currentFuturePacingPlan.push({
+                    dateStr: targetDateStr,
+                    dayIdx: curWorkIdx + 1,
+                    tasks: dayTasks,
+                    itemsMap: tasksArrayToTakeHomeMap(dayTasks),
+                    neededMins
+                });
+
+                const hoseCounts = {};
+                dayTasks.forEach(t => {
+                    hoseCounts[t.hoseName] = (hoseCounts[t.hoseName] || 0) + 1;
+                });
+                const breakdownText = Object.entries(hoseCounts).map(([n, c]) => `${n} ${c}束`).join('・') || '作業なし';
+
+                const savedPlan = wp.dailyPlans && wp.dailyPlans[targetDateStr];
+                const savedStats = getDayPlanSummaryStats(targetDateStr);
+                let scheduleStatusHtml = '';
+
+                if (savedPlan && savedStats.hasCustomData) {
+                    const schBadge = savedStats.scheduleCount > 0 ? `📌予定${savedStats.scheduleCount}件` : '予定なし';
+                    const fitBadge = countForDay === 0
+                        ? '<span class="text-[9.5px] bg-gray-100 text-gray-600 px-1.5 py-0.2 rounded font-bold">0束</span>'
+                        : (neededMins <= savedStats.workableMins
+                            ? '<span class="text-[9.5px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-bold">✅ 時間OK</span>'
+                            : '<span class="text-[9.5px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded font-bold">⚠️ 時間不足</span>');
+                    scheduleStatusHtml = `
+                        <div class="flex items-center gap-1.5 flex-wrap mt-1 text-[10px]">
+                            <span class="text-indigo-700 font-semibold">⏰ ${savedPlan.startTime || '09:00'}〜${savedPlan.endTime || '18:00'} (${schBadge} / 可能 約${formatMinsShort(savedStats.workableMins)})</span>
+                            ${fitBadge}
+                            ${savedStats.bundles > 0 ? `<span class="text-[9.5px] bg-purple-100 text-purple-800 px-1.5 py-0.2 rounded font-bold">登録済:${savedStats.bundles}束</span>` : ''}
+                        </div>
+                    `;
+                } else {
+                    scheduleStatusHtml = `
+                        <div class="text-[10px] text-gray-400 mt-0.5">
+                            ⏰ 予定未設定（クリックして作業時間や途中予定を組めます）
+                        </div>
+                    `;
+                }
 
                 const row = document.createElement('div');
-                row.className = 'p-2 bg-indigo-50/50 hover:bg-indigo-50 border border-indigo-100 rounded-lg flex items-center justify-between text-xs transition-colors';
+                row.className = 'p-2.5 bg-indigo-50/40 hover:bg-indigo-50/80 border border-indigo-100 rounded-xl text-xs transition-colors space-y-1.5';
                 row.innerHTML = `
-                    <div class="flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full bg-indigo-600 text-white font-extrabold text-[10px] flex items-center justify-center shrink-0">${dayIdx}</span>
-                        <div>
-                            <div class="font-bold text-gray-800">${dayLabel}</div>
-                            <div class="text-[10px] text-gray-500 font-medium">目安作業時間: 約 <b>${timeText}</b></div>
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white font-extrabold text-[10px] flex items-center justify-center shrink-0">${curWorkIdx + 1}</span>
+                            <div class="min-w-0">
+                                <div class="font-extrabold text-gray-900 flex items-center gap-1.5 flex-wrap">
+                                    <span>${dayTitle}</span>
+                                    ${isDeliveryDay ? '<span class="text-[9.5px] bg-emerald-100 text-emerald-800 border border-emerald-200 px-1.5 py-0.2 rounded font-bold">🚚 納品日</span>' : ''}
+                                </div>
+                                <div class="text-[10.5px] text-gray-600 font-medium truncate">
+                                    ${breakdownText} ${countForDay > 0 ? `<b class="text-indigo-800">(目安 約${formatMinsShort(neededMins)})</b>` : ''}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1 shrink-0">
+                            ${effectiveWorkDays > 1 ? `
+                                <button type="button" onclick="adjustFutureDayBundles(${curWorkIdx}, -1)"
+                                    class="w-6 h-6 rounded bg-white hover:bg-gray-100 border border-gray-300 font-black text-gray-700 flex items-center justify-center text-xs">−</button>
+                            ` : ''}
+                            <div class="text-center min-w-[42px] px-1">
+                                <span class="font-black text-indigo-900 text-xs sm:text-sm">${countForDay}</span>
+                                <span class="text-[10px] text-gray-500 font-bold">束</span>
+                            </div>
+                            ${effectiveWorkDays > 1 ? `
+                                <button type="button" onclick="adjustFutureDayBundles(${curWorkIdx}, 1)"
+                                    class="w-6 h-6 rounded bg-white hover:bg-gray-100 border border-gray-300 font-black text-gray-700 flex items-center justify-center text-xs">＋</button>
+                            ` : ''}
                         </div>
                     </div>
-                    <div class="text-right">
-                        <span class="font-extrabold text-indigo-900 text-xs sm:text-sm">${targetDayBundles} 束</span>
-                        <span class="text-[10px] text-gray-400 block font-normal">目標目安</span>
+
+                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-indigo-100/70 flex-wrap">
+                        <div class="min-w-0 flex-1">${scheduleStatusHtml}</div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="toggleDateOffStatus('${targetDateStr}')"
+                                class="px-2 py-1 text-[10px] font-bold bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 rounded-lg transition-colors cursor-pointer" title="この日を休みに変更して再配分">
+                                🛌 休み
+                            </button>
+                            <button type="button" onclick="openFutureDayEditor('${targetDateStr}', ${curWorkIdx})"
+                                class="px-2.5 py-1 text-[10.5px] font-bold bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-300 rounded-lg shadow-2xs transition-colors cursor-pointer">
+                                ✏️ 予定を組む
+                            </button>
+                        </div>
                     </div>
                 `;
                 pacingList.appendChild(row);
-            }
+            });
 
             // Summary advice note
-            const perDayAvg = (remainingBundles / chosenDays).toFixed(1);
+            const perDayAvg = (remainingBundles / effectiveWorkDays).toFixed(1);
+            const avgDayMins = Math.round(remainingDurationMins / effectiveWorkDays);
+            const skipMsg = skippedOffCount > 0 ? `（お休み ${skippedOffCount}日分は自動スキップ済み）` : '';
             const noteEl = document.createElement('div');
             noteEl.className = 'text-[10.5px] text-indigo-900 bg-white p-2 rounded border border-indigo-100/80 leading-relaxed';
             noteEl.innerHTML = `
-                💡 <b>ペースの目安:</b> 残り <b>${remainingBundles}束</b> を ${chosenDays}日間で進める場合、1日あたり約 <b>${perDayAvg}束（実働 約${Math.round(remainingDurationMins / chosenDays)}分/日）</b> で納品日までに確実に全量完了できます。
+                💡 <b>ペースの目安:</b> 残り <b>${remainingBundles}束</b> を稼働 ${effectiveWorkDays}日間${skipMsg}で進める場合、1稼働日あたり平均 <b>${perDayAvg}束（実働 約${formatMinsShort(avgDayMins)}/日）</b> です。
             `;
             pacingList.appendChild(noteEl);
         }
 
-        // Action A: 今日やった分を売上実績に登録
+        // Action A: 選択日の完了分を売上実績に登録
         function recordTodayCompletedToSales() {
             const wp = state.workPlan;
             const checkedMap = wp.checkedBundles || {};
             const completedTasks = currentBundleTasksCache.filter(t => !!checkedMap[t.id]);
 
             if (completedTasks.length === 0) {
-                alert('まだ完了チェックが入っていません。\nチェックリストで今日完了した束にチェックを入れてから登録してください。');
+                alert('まだ完了チェックが入っていません。\nチェックリストで完了した束にチェックを入れてから登録してください。');
                 return;
             }
 
@@ -4114,16 +5310,15 @@
                 totalAmount += Math.round(t.pieces * t.price);
             });
 
-            const today = new Date();
-            const offset = today.getTimezoneOffset() * 60000;
-            const todayStr = (new Date(today - offset)).toISOString().substring(0, 10);
+            const targetDateStr = getActivePlanDate();
+            const targetDateLabel = formatDateShortJP(targetDateStr);
 
-            const msg = `今日完了した 【${completedTasks.length}束 (計${totalPieces}本 / ¥${totalAmount.toLocaleString()})】 を、本日の売上実績としてカレンダーに記録しますか？\n（今月の売上合計と進捗にも直ちに反映されます）`;
+            const msg = `完了した 【${completedTasks.length}束 (計${totalPieces}本 / ¥${totalAmount.toLocaleString()})】 を、${targetDateLabel} の売上実績としてカレンダーに記録しますか？\n（今月の売上合計と進捗にも直ちに反映されます）`;
             if (!confirm(msg)) return;
 
             const newRecord = {
                 id: 'rec_' + Date.now(),
-                date: todayStr,
+                date: targetDateStr,
                 items: items,
                 total: totalAmount
             };
@@ -4136,51 +5331,42 @@
             saveData();
             updateUI();
 
-            alert(`🎉 本日の売上実績に登録しました！\n本日分: ${completedTasks.length}束 (¥${totalAmount.toLocaleString()})\nカレンダーと売上サマリーにも直ちに反映されました。`);
+            alert(`🎉 ${targetDateLabel} の売上実績に登録しました！\n登録分: ${completedTasks.length}束 (¥${totalAmount.toLocaleString()})\nカレンダーと売上サマリーにも直ちに反映されました。`);
         }
 
-        // Action B: 残り分で明日の計画を作成（翌日引き継ぎ）
+        // Action B: 残り分を翌日のスケジュールにセットして開く（元の日の記録はそのまま保持）
         function carryOverRemainingToTomorrow() {
             const wp = state.workPlan;
             const checkedMap = wp.checkedBundles || {};
             const remainingTasks = currentBundleTasksCache.filter(t => !checkedMap[t.id]);
 
             if (remainingTasks.length === 0) {
-                alert('残りの作業はありません。今週の持ち帰り分はすべて完了しています！🎉');
+                alert('残りの作業はありません。すべての作業が完了しています！🎉');
                 return;
             }
 
+            const activeDate = getActivePlanDate();
+            const nextDateStr = getNextWorkingDateStr(activeDate);
+            const nextDateLabel = formatDateShortJP(nextDateStr);
+            const isNextDayTomorrow = (nextDateStr === addDaysToDateStr(activeDate, 1));
             const completedTasks = currentBundleTasksCache.filter(t => !!checkedMap[t.id]);
             const remainingPieces = remainingTasks.reduce((sum, t) => sum + t.pieces, 0);
 
-            const msg = `今日完了した ${completedTasks.length}束 を除き、残り【${remainingTasks.length}束 (約${remainingPieces}本)】を「明日の作業計画」として新しくセットしますか？\n\n※チェック状態はリセットされ、残りの束数だけで新しいタイムテーブルが作成されます。`;
+            const targetDesc = isNextDayTomorrow ? `翌日（${nextDateLabel}）` : `次の稼働日（${nextDateLabel} ※お休み日スキップ）`;
+            const msg = `完了した ${completedTasks.length}束 を除き、残り【${remainingTasks.length}束 (約${remainingPieces}本)】を${targetDesc}のスケジュールにセットして開きますか？\n\n※${formatDateShortJP(activeDate)}の記録・チェック状態はそのまま残ります。`;
             if (!confirm(msg)) return;
 
-            const newTakeHome = {};
-            state.hoseTypes.forEach(h => {
-                newTakeHome[h.id] = { b: 0, p: 0 };
-            });
+            syncActivePlanToDailyStore();
+            state.workPlan.dailyPlans = state.workPlan.dailyPlans || {};
+            const nextPlan = state.workPlan.dailyPlans[nextDateStr] || createDefaultDayPlan(wp);
+            nextPlan.takeHomeItems = tasksArrayToTakeHomeMap(remainingTasks);
+            nextPlan.checkedBundles = {};
+            nextPlan.aiPlan = null;
+            state.workPlan.dailyPlans[nextDateStr] = nextPlan;
 
-            remainingTasks.forEach(t => {
-                if (!newTakeHome[t.hoseId]) {
-                    newTakeHome[t.hoseId] = { b: 0, p: 0 };
-                }
-                if (t.bundleNum === '端数') {
-                    newTakeHome[t.hoseId].p += t.pieces;
-                } else {
-                    newTakeHome[t.hoseId].b += 1;
-                }
-            });
+            selectWorkPlanDate(nextDateStr);
 
-            state.workPlan.takeHomeItems = newTakeHome;
-            state.workPlan.checkedBundles = {};
-            state.workPlan.aiPlan = null;
-
-            saveData();
-            renderWorkPlanHoseInputs();
-            runLocalPrediction();
-
-            alert(`📋 残り ${remainingTasks.length}束 (約${remainingPieces}本) を「明日の作業計画」として新しくセットしました！\nタイムテーブルとやることリストが更新されました。`);
+            alert(`📋 残り ${remainingTasks.length}束 (約${remainingPieces}本) を ${nextDateLabel} のスケジュールにセットしました！\nこのまま ${nextDateLabel} の作業時間や予定を調整できます。`);
         }
 
         // Action C: カレンダーの次回納品予定に残り分を反映
@@ -4194,9 +5380,7 @@
                 return;
             }
 
-            const today = new Date();
-            const offset = today.getTimezoneOffset() * 60000;
-            const todayStr = (new Date(today - offset)).toISOString().substring(0, 10);
+            const todayStr = getTodayDateStr();
             const selectedMonthStr = document.getElementById('monthSelector')?.value || todayStr.substring(0, 7);
             const activeSettings = getActiveSettings(selectedMonthStr);
             const dailyTotals = {};
@@ -4213,18 +5397,7 @@
                 return;
             }
 
-            const planItems = {};
-            state.hoseTypes.forEach(h => {
-                planItems[h.id] = { b: 0, p: 0 };
-            });
-            remainingTasks.forEach(t => {
-                if (!planItems[t.hoseId]) planItems[t.hoseId] = { b: 0, p: 0 };
-                if (t.bundleNum === '端数') {
-                    planItems[t.hoseId].p += t.pieces;
-                } else {
-                    planItems[t.hoseId].b += 1;
-                }
-            });
+            const planItems = tasksArrayToTakeHomeMap(remainingTasks);
 
             const [y, m, d] = nextDate.split('-');
             const msg = `次回納品日【${parseInt(m)}月${parseInt(d)}日】の持込予定として、残りの ${remainingTasks.length}束 をカレンダーに反映・確定しますか？`;
@@ -4240,7 +5413,7 @@
             alert(`📅 次回納品日（${parseInt(m)}月${parseInt(d)}日）の予定に残り ${remainingTasks.length}束 を反映しました！カレンダーにも確定表示されます。`);
         }
 
-        // Action D: 今日やった実績から明日以降のプランをAIに相談
+        // Action D: 今日の実績と先の登録済み予定を踏まえて明日以降のプランをAIに相談
         async function consultGeminiForFuturePlan() {
             purgeLegacyGeminiConfig();
             const apiKey = localStorage.getItem('gemini_api_key');
@@ -4260,40 +5433,69 @@
 
             const remainingBundles = remainingTasks.length;
             const remainingPieces = remainingTasks.reduce((sum, t) => sum + t.pieces, 0);
+            const remainingMins = remainingTasks.reduce((sum, t) => sum + t.durationMins, 0);
 
             const cycleLabel = wp.cycle === 'mon' ? '月曜持ち帰り(木曜納品まで)' : '木曜持ち帰り(月曜納品まで)';
             const chosenDays = wp.customFutureDays || (wp.cycle === 'mon' ? 2 : 3);
+            const baseDateStr = getActivePlanDate();
 
             const completedDesc = completedTasks.length > 0
                 ? `${completedBundles}束 (${completedPieces}本 / 約¥${completedAmount})`
                 : 'まだ着手前 (0束)';
 
-            const remainingDesc = `${remainingBundles}束 (${remainingPieces}本)`;
+            const remainingDesc = `${remainingBundles}束 (${remainingPieces}本 / 必要時間 約${formatMinsShort(remainingMins)})`;
 
             const hosesSummary = state.hoseTypes.map(h => {
                 const item = (wp.takeHomeItems && wp.takeHomeItems[h.id]) || { b: 0, p: 0 };
                 return `${h.name}: ${item.b}束(${item.p > 0 ? item.p + '本' : ''})`;
             }).join(', ');
 
-            const contentBox = document.getElementById('geminiAdviceContent');
-            if (contentBox) {
-                contentBox.innerHTML = '<p class="text-indigo-600 font-bold animate-pulse text-xs">今日の実績を踏まえ、明日以降の最適ペース配分をGemini 3に相談中...</p>';
+            // 先の日付に登録済みの作業時間・途中予定・お休み設定もAIに共有
+            const futureSchedulesDesc = [];
+            let foundWorkDays = 0;
+            for (let i = 1; i <= 14 && foundWorkDays < chosenDays; i++) {
+                const dStr = addDaysToDateStr(baseDateStr, i);
+                const offSt = getDayOffStatus(dStr);
+                if (offSt.isOff) {
+                    futureSchedulesDesc.push(`${formatDateShortJP(dStr)}: 🛌 作業お休み (${offSt.label})`);
+                    continue;
+                }
+                foundWorkDays++;
+                const dPlan = wp.dailyPlans && wp.dailyPlans[dStr];
+                if (dPlan) {
+                    const stats = getDayPlanSummaryStats(dStr);
+                    const schStr = (dPlan.hasSchedule && dPlan.schedules && dPlan.schedules.length > 0)
+                        ? dPlan.schedules.map(s => `${s.start}〜${s.end}(${s.title || '用事'}${s.noResume ? ',戻らない' : ''})`).join(', ')
+                        : '予定なし';
+                    futureSchedulesDesc.push(`${formatDateShortJP(dStr)}: ${dPlan.startTime || '09:00'}〜${dPlan.endTime || '18:00'} [${schStr} / 可能約${formatMinsShort(stats.workableMins)}]`);
+                } else {
+                    futureSchedulesDesc.push(`${formatDateShortJP(dStr)}: 稼働可能(標準 09:00〜18:00)`);
+                }
             }
 
-            const prompt = `あなたは内職作業の効率化サポーターです。今日行った作業実績を元に、次回納品日までに残りを無理なく完了するための【明日以降の具体的な日別スケジュールとアドバイス】を作成してください。
+            const contentBox = document.getElementById('geminiAdviceContent');
+            if (contentBox) {
+                contentBox.innerHTML = '<p class="text-indigo-600 font-bold animate-pulse text-xs">実績と先の予定・お休み日を踏まえ、最適スケジュールをGemini 3に相談中...</p>';
+            }
 
+            const prompt = `あなたは内職作業の効率化サポーターです。実績と先の日程の予定・お休み設定を元に、次回納品日までに残りを無理なく完了するための【明日以降の具体的な日別スケジュールとアドバイス】を作成してください。
+
+【基準日】${formatDateShortJP(baseDateStr)}
 【サイクル】${cycleLabel}
-【持ち帰り作業総量】${hosesSummary}
-【今日完了した作業】${completedDesc}
+【対象作業総量】${hosesSummary}
+【完了した作業】${completedDesc}
 【未完了の残り作業】${remainingDesc}
-【納品までの残り日数】約${chosenDays}日間
-【作業ペース】1本あたり約${wp.speedSecPerPiece}秒
+【割り振る稼働日数】${chosenDays}日間
+【各ホースの作業スピード】${getSpeedSummaryText()}
+【作業しない曜日・お休み設定】${getOffDaysSummaryText()}
+【先の日程の予定・お休み状況】
+${futureSchedulesDesc.join('\n')}
 
 回答は必ず以下の項目形式で、余計な前置きやコード記号（\`\`\`など）を含めずに出力してください:
-【プラン要約】（30文字以内のわかりやすい1行要約。例: 残り〇束を明日・明後日で均等配分し、無理なく納品に間に合わせる段取り）
+【プラン要約】（35文字以内のわかりやすい1行要約。例: 予定の少ない日に多めに配分し、無理なく納品に間に合わせる段取り）
 【最優先ホース】（明日最優先で進めるべきホース名）
 【アドバイス】
-① 明日以降の日別おすすめ作業ペース（日ごとの束数・所要時間の目安）
+① 明日以降の日別おすすめ作業ペース（各日の予定を考慮した束数・所要時間の目安）
 ② 残り作業を効率よく終わらせる段取りのコツ
 ③ 納品日へのアドバイス`;
 
@@ -4445,11 +5647,14 @@
 
         function getWorkPlanCacheKey() {
             const wp = state.workPlan;
+            const dateStr = getActivePlanDate();
+            const isOff = isWorkOffDay(dateStr) ? 'off' : 'work';
             const itemsHash = Object.entries(wp.takeHomeItems || {})
                 .map(([id, it]) => `${id}:${it.b}:${it.p}`).join(',');
             const schHash = (wp.hasSchedule && wp.schedules) ? wp.schedules.map(s => `${s.start}-${s.end}:${s.noResume}`).join('|') : 'none';
             const breakHash = (wp.hasBreak !== false) ? `${wp.breakInterval || '2_bundles'}_${wp.breakDuration || 15}` : 'no_break';
-            return `${wp.cycle}_${itemsHash}_${wp.startTime}_${wp.endTime}_${schHash}_${breakHash}_${wp.speedSecPerPiece}`;
+            const speedHash = state.hoseTypes.map(h => `${h.id}=${getBundleHoursForHose(h)}`).join(',');
+            return `${dateStr}_${isOff}_${wp.cycle}_${itemsHash}_${wp.startTime}_${wp.endTime}_${schHash}_${breakHash}_${speedHash}`;
         }
 
         function getSavedWorkingConfig() {
@@ -4812,14 +6017,19 @@
                 ? `${getBreakIntervalLabel(wp.breakInterval || '2_bundles')}に${wp.breakDuration || 15}分休憩`
                 : '休憩なし（短時間集中）';
 
-            const prompt = `あなたは内職作業の効率化サポーターです。以下の条件から、今日一日を最も効率よく、疲れず、予定に遅れないための【最適な作業順序プランとアドバイス】を作成してください。
+            const activeDateStr = getActivePlanDate();
+            const activeDateLabel = formatDateShortJP(activeDateStr);
+            const activeOffStatus = getDayOffStatus(activeDateStr);
+            const prompt = `あなたは内職作業の効率化サポーターです。以下の条件から、${activeDateLabel}の一日を最も効率よく、疲れず、予定に遅れないための【最適な作業順序プランとアドバイス】を作成してください。
 
-【持ち帰り作業】${hosesSummary}
+【対象日】${activeDateLabel}（${activeOffStatus.isOff ? '※作業お休み日: ' + activeOffStatus.label : '作業日'}）
+【対象作業】${hosesSummary}
 【サイクル】${cycleLabel}
-【本日の時間】${wp.startTime}〜${wp.endTime}
+【作業時間】${wp.startTime}〜${wp.endTime}
 【途中の予定】${scheduleDesc}
 【休憩設定】${breakDesc}
-【作業ペース】1本あたり約${wp.speedSecPerPiece}秒
+【各ホースの作業スピード】${getSpeedSummaryText()}
+【作業しない曜日・お休み設定】${getOffDaysSummaryText()}
 
 【出力形式】
 以下の形式で、コードブロック（\`\`\`）や余計な前置きは付けずに返答してください:
@@ -4828,7 +6038,7 @@
 【アドバイス】
 ① 予定前/午前に終わらせるべき最優先ホースと目標束数
 ② キリの良い休憩と時間配分のコツ
-③ 今日の目標クリアに向けたワンポイント`;
+③ この日の目標クリアに向けたワンポイント`;
 
             try {
                 const chosenModel = localStorage.getItem('gemini_selected_model') || 'auto';
