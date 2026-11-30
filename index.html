@@ -65,6 +65,10 @@
                 id="btnCurrentMonth">
                 今月へ戻る
             </button>
+            <button onclick="openSettings('backup')"
+                class="text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 py-1.5 px-3 rounded shadow-sm text-sm font-bold flex items-center gap-1 transition-colors">
+                💾 移行・保存
+            </button>
             <button onclick="openSettings()"
                 class="text-gray-700 hover:text-gray-900 bg-white hover:bg-gray-50 border border-gray-200 py-1.5 px-3 rounded shadow-sm text-sm font-bold flex items-center gap-1.5 transition-colors">
                 ⚙️ 設定
@@ -980,8 +984,8 @@
             <!-- Modal Header -->
             <div class="p-4 sm:p-5 border-b border-gray-200 flex justify-between items-center bg-gray-50">
                 <div>
-                    <h2 class="text-lg font-bold text-gray-900">各種設定</h2>
-                    <p class="text-xs text-gray-500">月ごとの目標設定やホースの種類の変更が行えます</p>
+                    <h2 class="text-lg font-bold text-gray-900">各種設定・データ移行</h2>
+                    <p class="text-xs text-gray-500">目標設定・ホース管理・バックアップと端末移行が行えます</p>
                 </div>
                 <button onclick="closeSettings()"
                     class="text-gray-400 hover:text-gray-600 text-xl font-bold w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-200">
@@ -990,14 +994,18 @@
             </div>
 
             <!-- Settings Tabs -->
-            <div class="flex border-b border-gray-200 bg-white px-5 text-sm font-semibold">
+            <div class="flex border-b border-gray-200 bg-white px-3 sm:px-5 text-xs sm:text-sm font-semibold overflow-x-auto">
                 <button id="tabBtnTarget" onclick="switchSettingsTab('target')"
-                    class="py-3 px-3 border-b-2 border-blue-600 text-blue-600">
-                    🎯 <span id="settingsModalMonthLabel">対象月</span>の目標設定
+                    class="py-3 px-2.5 sm:px-3 border-b-2 border-blue-600 text-blue-600 whitespace-nowrap">
+                    🎯 <span id="settingsModalMonthLabel">対象月</span>の目標
                 </button>
                 <button id="tabBtnHoses" onclick="switchSettingsTab('hoses')"
-                    class="py-3 px-3 border-b-2 border-transparent text-gray-500 hover:text-gray-700">
-                    📦 ホースの種類・本数設定
+                    class="py-3 px-2.5 sm:px-3 border-b-2 border-transparent text-gray-500 hover:text-gray-700 whitespace-nowrap">
+                    📦 ホース設定
+                </button>
+                <button id="tabBtnBackup" onclick="switchSettingsTab('backup')"
+                    class="py-3 px-2.5 sm:px-3 border-b-2 border-transparent text-gray-500 hover:text-gray-700 whitespace-nowrap">
+                    💾 バックアップ・移行
                 </button>
             </div>
 
@@ -1097,15 +1105,149 @@
                         「4.5円ホース」として指定されたホースのみが【代案】（他のホースがもらえなかった場合の計算）の基準になります。
                     </div>
                 </div>
+
+                <!-- Tab 3: Backup & Device Migration -->
+                <div id="tabContentBackup" class="space-y-4 hidden">
+                    <!-- 現在のデータ状況サマリー -->
+                    <div class="p-3.5 bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-200 rounded-xl text-xs space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-extrabold text-indigo-950 flex items-center gap-1.5">
+                                <span>📊</span> <span>この端末に保存されているデータ</span>
+                            </span>
+                            <span id="backupLastExportedBadge" class="text-[10px] bg-white text-indigo-700 border border-indigo-200 font-bold px-2 py-0.5 rounded-full">
+                                バックアップ未実施
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2" id="backupCurrentStatsGrid">
+                            <div class="bg-white/90 p-2 rounded-lg border border-indigo-100">
+                                <div class="text-[10px] text-gray-500 font-semibold">納品・売上記録</div>
+                                <div class="font-black text-indigo-950 text-sm" id="backupStatRecords">0 件</div>
+                            </div>
+                            <div class="bg-white/90 p-2 rounded-lg border border-indigo-100">
+                                <div class="text-[10px] text-gray-500 font-semibold">作業計画・納品予定</div>
+                                <div class="font-black text-indigo-950 text-sm" id="backupStatPlans">0 日分</div>
+                            </div>
+                        </div>
+                        <p class="text-[10.5px] text-indigo-800 leading-relaxed">
+                            これまでの売上履歴・目標設定・ホースマスタ・作業スピード・先のスケジュール・お休み設定をすべてまとめて保存・移行できます。
+                        </p>
+                    </div>
+
+                    <!-- 1. バックアップを作成（書き出し） -->
+                    <div class="p-3.5 bg-white border border-gray-200 rounded-xl space-y-2.5 shadow-2xs">
+                        <div class="font-extrabold text-gray-900 text-xs sm:text-sm flex items-center gap-1.5">
+                            <span>📤</span> <span>① データをバックアップ（書き出し）</span>
+                        </div>
+
+                        <label class="flex items-start gap-2 p-2 bg-gray-50 border border-gray-200 rounded-lg text-[11px] text-gray-700 cursor-pointer select-none">
+                            <input type="checkbox" id="backupIncludeApiKey" class="mt-0.5 w-3.5 h-3.5 text-indigo-600 rounded">
+                            <span>
+                                <b>🔑 Gemini APIキー設定も一緒に含める</b><br>
+                                <span class="text-[10px] text-gray-500">※自分の別端末へ移行する場合のみチェックしてください（他者には共有しないでください）</span>
+                            </span>
+                        </label>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button type="button" onclick="downloadBackupFile()"
+                                class="py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-extrabold rounded-lg text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer">
+                                <span>📥</span> <span>バックアップファイルを保存</span>
+                            </button>
+                            <button type="button" onclick="copyMigrationCode()"
+                                class="py-2.5 px-3 bg-white hover:bg-indigo-50 text-indigo-800 border-2 border-indigo-300 font-extrabold rounded-lg text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer">
+                                <span>📋</span> <span>引き継ぎコードをコピー</span>
+                            </button>
+                        </div>
+
+                        <button type="button" id="btnShareBackupFile" onclick="shareBackupFile()"
+                            class="hidden w-full py-2 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                            <span>📲</span> <span>LINE・メール・AirDrop等で別端末へ送る</span>
+                        </button>
+
+                        <div id="backupExportFeedback" class="hidden text-[11px] font-bold p-2 rounded-lg"></div>
+                    </div>
+
+                    <!-- 2. 別の端末へ復元・移行（読み込み） -->
+                    <div class="p-3.5 bg-white border border-gray-200 rounded-xl space-y-3 shadow-2xs">
+                        <div class="font-extrabold text-gray-900 text-xs sm:text-sm flex items-center gap-1.5">
+                            <span>📥</span> <span>② バックアップから復元・移行（読み込み）</span>
+                        </div>
+
+                        <!-- 復元モード選択 -->
+                        <div class="grid grid-cols-2 gap-2 text-[11px]">
+                            <label class="flex items-start gap-1.5 p-2 rounded-lg border border-indigo-200 bg-indigo-50/50 cursor-pointer">
+                                <input type="radio" name="restoreMode" value="replace" checked class="mt-0.5 text-indigo-600">
+                                <span>
+                                    <b class="text-indigo-950">🔄 まるごと復元</b><br>
+                                    <span class="text-[10px] text-gray-600">新端末へ完全移行（推奨）</span>
+                                </span>
+                            </label>
+                            <label class="flex items-start gap-1.5 p-2 rounded-lg border border-gray-200 bg-gray-50 cursor-pointer">
+                                <input type="radio" name="restoreMode" value="merge" class="mt-0.5 text-indigo-600">
+                                <span>
+                                    <b class="text-gray-900">➕ 記録を統合</b><br>
+                                    <span class="text-[10px] text-gray-600">今の記録を残し追加合体</span>
+                                </span>
+                            </label>
+                        </div>
+
+                        <!-- ファイルから復元 -->
+                        <div class="p-2.5 bg-gray-50 border border-dashed border-gray-300 rounded-lg space-y-1.5">
+                            <div class="text-[11px] font-bold text-gray-700">方法A：バックアップファイル（.json）を選ぶ</div>
+                            <input type="file" id="backupFileInput" accept=".json,application/json,text/plain" onchange="handleBackupFileSelect(this)"
+                                class="block w-full text-xs text-gray-700 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer">
+                        </div>
+
+                        <!-- 引き継ぎコードから復元 -->
+                        <div class="p-2.5 bg-gray-50 border border-gray-200 rounded-lg space-y-2">
+                            <div class="text-[11px] font-bold text-gray-700">方法B：引き継ぎコード（またはJSONテキスト）を貼り付け</div>
+                            <textarea id="migrationCodeInput" rows="3" placeholder="別端末でコピーした引き継ぎコード（HOSEBAK1:...）をここに貼り付けてください"
+                                class="w-full p-2 text-[11px] font-mono border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                            <button type="button" onclick="previewRestoreFromText()"
+                                class="w-full py-2 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-300 font-bold rounded-lg text-xs transition-colors cursor-pointer">
+                                🔍 貼り付けたデータを確認して復元へ進む
+                            </button>
+                        </div>
+
+                        <!-- 復元プレビュー＆確定エリア -->
+                        <div id="backupRestorePreviewArea" class="hidden p-3 bg-emerald-50 border-2 border-emerald-300 rounded-xl space-y-2 text-xs">
+                            <div class="font-extrabold text-emerald-950 flex items-center gap-1.5">
+                                <span>✅</span> <span>読み込みデータの確認（まだ反映されていません）</span>
+                            </div>
+                            <div id="backupRestorePreviewDetails" class="text-[11px] text-emerald-900 space-y-0.5 leading-relaxed"></div>
+                            <div class="flex gap-2 pt-1">
+                                <button type="button" onclick="cancelBackupPreview()"
+                                    class="px-3 py-1.5 bg-white text-gray-600 border border-gray-300 rounded-lg font-bold text-xs hover:bg-gray-100 cursor-pointer">
+                                    やめる
+                                </button>
+                                <button type="button" onclick="confirmApplyBackupRestore()"
+                                    class="flex-1 py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-lg text-xs shadow-xs cursor-pointer">
+                                    ✨ この内容で復元・移行を実行する
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 復元エラー表示 -->
+                        <div id="backupImportError" class="hidden p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-lg text-[11px] font-bold"></div>
+
+                        <!-- 直前自動バックアップからのロールバック（安心機能） -->
+                        <div id="undoRestoreSection" class="hidden pt-2 border-t border-gray-100 flex items-center justify-between gap-2 text-[11px]">
+                            <span class="text-gray-600">↩️ 復元前の状態が自動退避されています</span>
+                            <button type="button" onclick="undoLastBackupRestore()"
+                                class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg font-bold transition-colors cursor-pointer shrink-0">
+                                復元を取り消す
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Modal Footer -->
             <div class="p-4 border-t border-gray-200 flex justify-end gap-2 bg-gray-50">
-                <button onclick="closeSettings()"
+                <button id="settingsCancelBtn" onclick="closeSettings()"
                     class="px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-100">
                     キャンセル
                 </button>
-                <button onclick="saveAllSettings()"
+                <button id="settingsSaveBtn" onclick="saveAllSettings()"
                     class="px-5 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg hover:bg-blue-700 shadow-sm">
                     設定を保存する
                 </button>
@@ -2759,6 +2901,7 @@
             });
 
             renderHoseManagerList();
+            refreshBackupTabUI();
             switchSettingsTab(initialTab);
             document.getElementById('settingsModal').classList.add('active');
         }
@@ -2770,18 +2913,660 @@
         function switchSettingsTab(tabName) {
             currentSettingsTab = tabName;
             const isTarget = tabName === 'target';
-            document.getElementById('tabContentTarget').classList.toggle('hidden', !isTarget);
-            document.getElementById('tabContentHoses').classList.toggle('hidden', isTarget);
+            const isHoses = tabName === 'hoses';
+            const isBackup = tabName === 'backup';
+
+            document.getElementById('tabContentTarget')?.classList.toggle('hidden', !isTarget);
+            document.getElementById('tabContentHoses')?.classList.toggle('hidden', !isHoses);
+            document.getElementById('tabContentBackup')?.classList.toggle('hidden', !isBackup);
+
+            const activeCls = "py-3 px-2.5 sm:px-3 border-b-2 border-blue-600 text-blue-600 font-bold whitespace-nowrap";
+            const inactiveCls = "py-3 px-2.5 sm:px-3 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium whitespace-nowrap";
 
             const tabBtnTarget = document.getElementById('tabBtnTarget');
             const tabBtnHoses = document.getElementById('tabBtnHoses');
+            const tabBtnBackup = document.getElementById('tabBtnBackup');
+            if (tabBtnTarget) tabBtnTarget.className = isTarget ? activeCls : inactiveCls;
+            if (tabBtnHoses) tabBtnHoses.className = isHoses ? activeCls : inactiveCls;
+            if (tabBtnBackup) tabBtnBackup.className = isBackup ? activeCls : inactiveCls;
 
-            if (isTarget) {
-                tabBtnTarget.className = "py-3 px-3 border-b-2 border-blue-600 text-blue-600 font-bold";
-                tabBtnHoses.className = "py-3 px-3 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium";
+            const saveBtn = document.getElementById('settingsSaveBtn');
+            const cancelBtn = document.getElementById('settingsCancelBtn');
+            if (saveBtn) saveBtn.classList.toggle('hidden', isBackup);
+            if (cancelBtn) cancelBtn.innerText = isBackup ? '閉じる' : 'キャンセル';
+
+            if (isBackup) {
+                refreshBackupTabUI();
+            }
+        }
+
+        // ==========================================
+        // データバックアップ & 別端末移行機能
+        // ==========================================
+        let pendingRestorePayload = null;
+
+        function utf8ToBase64(str) {
+            if (typeof TextEncoder !== 'undefined') {
+                const bytes = new TextEncoder().encode(str);
+                let binary = '';
+                for (let i = 0; i < bytes.length; i++) {
+                    binary += String.fromCharCode(bytes[i]);
+                }
+                return btoa(binary);
+            }
+            return btoa(unescape(encodeURIComponent(str)));
+        }
+
+        function base64ToUtf8(b64) {
+            const binary = atob(b64);
+            if (typeof TextDecoder !== 'undefined') {
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+                return new TextDecoder().decode(bytes);
+            }
+            return decodeURIComponent(escape(binary));
+        }
+
+        function buildBackupObject(options = {}) {
+            const includeApiKey = !!options.includeApiKey;
+            const compactForText = !!options.compactForText;
+
+            if (typeof syncActivePlanToDailyStore === 'function') {
+                syncActivePlanToDailyStore();
+            }
+
+            const clonedState = JSON.parse(JSON.stringify(state));
+            if (compactForText && clonedState.workPlan && clonedState.workPlan.cachedAdvice) {
+                // 引き継ぎコードの文字数を軽量化するためAI応答キャッシュのみ除外
+                clonedState.workPlan.cachedAdvice = {};
+            }
+
+            const totalSales = (clonedState.records || []).reduce((sum, r) => sum + (Number(r.total) || 0), 0);
+            const planDayCount = Object.keys(clonedState.plans || {}).length;
+            const dailyWorkCount = Object.keys((clonedState.workPlan && clonedState.workPlan.dailyPlans) || {}).length;
+
+            const backup = {
+                appName: 'hose-management-backup',
+                version: 2,
+                exportedAt: new Date().toISOString(),
+                summary: {
+                    recordCount: (clonedState.records || []).length,
+                    totalSales: Math.round(totalSales),
+                    hoseTypeCount: (clonedState.hoseTypes || []).length,
+                    planDayCount,
+                    dailyWorkCount
+                },
+                data: clonedState
+            };
+
+            if (includeApiKey) {
+                backup.geminiConfig = {
+                    apiKey: localStorage.getItem('gemini_api_key') || '',
+                    selectedModel: localStorage.getItem('gemini_selected_model') || 'auto',
+                    workingConfig: getSavedWorkingConfig()
+                };
+            }
+
+            return backup;
+        }
+
+        function encodeMigrationCode(backupObj) {
+            const jsonStr = JSON.stringify(backupObj);
+            return 'HOSEBAK1:' + utf8ToBase64(jsonStr);
+        }
+
+        function parseBackupPayload(rawText) {
+            const trimmed = (rawText || '').trim();
+            if (!trimmed) {
+                throw new Error('データが入力されていません。バックアップファイルを選択するか、引き継ぎコードを貼り付けてください。');
+            }
+
+            let jsonStr = trimmed;
+            if (trimmed.startsWith('HOSEBAK1:')) {
+                try {
+                    const b64 = trimmed.slice('HOSEBAK1:'.length).replace(/\s+/g, '');
+                    jsonStr = base64ToUtf8(b64);
+                } catch (e) {
+                    throw new Error('引き継ぎコードの読み込みに失敗しました。途中が切れていないか（最初から最後までコピーされているか）確認してください。');
+                }
+            }
+
+            let parsed = null;
+            try {
+                parsed = JSON.parse(jsonStr);
+            } catch (e) {
+                throw new Error('バックアップ形式が正しくありません（JSON解析エラー）。正しいファイルまたは引き継ぎコードを使用してください。');
+            }
+
+            if (!parsed || typeof parsed !== 'object') {
+                throw new Error('有効なバックアップデータではありません。');
+            }
+
+            // 形式1: 標準バックアップ形式 { appName: 'hose-management-backup', data: state, geminiConfig?: ... }
+            let stateData = null;
+            let exportedAt = parsed.exportedAt || null;
+            let geminiConfig = null;
+
+            if (parsed.appName === 'hose-management-backup' && parsed.data && typeof parsed.data === 'object') {
+                stateData = parsed.data;
+                if (parsed.geminiConfig && typeof parsed.geminiConfig === 'object') {
+                    geminiConfig = parsed.geminiConfig;
+                }
+            } else if (Array.isArray(parsed.records) || Array.isArray(parsed.hoseTypes) || parsed.workPlan) {
+                // 形式2: 生 state オブジェクト互換
+                stateData = parsed;
             } else {
-                tabBtnTarget.className = "py-3 px-3 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium";
-                tabBtnHoses.className = "py-3 px-3 border-b-2 border-blue-600 text-blue-600 font-bold";
+                throw new Error('ホース納品管理アプリのバックアップデータではないようです。');
+            }
+
+            const records = Array.isArray(stateData.records) ? stateData.records : [];
+            const hoseTypes = Array.isArray(stateData.hoseTypes) && stateData.hoseTypes.length > 0
+                ? stateData.hoseTypes
+                : JSON.parse(JSON.stringify(DEFAULT_HOSE_TYPES));
+            const totalSales = records.reduce((s, r) => s + (Number(r.total) || 0), 0);
+            const planDayCount = stateData.plans ? Object.keys(stateData.plans).length : 0;
+            const dailyWorkCount = (stateData.workPlan && stateData.workPlan.dailyPlans)
+                ? Object.keys(stateData.workPlan.dailyPlans).length
+                : 0;
+
+            return {
+                exportedAt,
+                stateData,
+                geminiConfig,
+                summary: {
+                    recordCount: records.length,
+                    totalSales: Math.round(totalSales),
+                    hoseTypeCount: hoseTypes.length,
+                    planDayCount,
+                    dailyWorkCount,
+                    hasApiKey: !!(geminiConfig && geminiConfig.apiKey)
+                }
+            };
+        }
+
+        function refreshBackupTabUI() {
+            const recEl = document.getElementById('backupStatRecords');
+            const planEl = document.getElementById('backupStatPlans');
+            const lastBadge = document.getElementById('backupLastExportedBadge');
+            const shareBtn = document.getElementById('btnShareBackupFile');
+            const undoSec = document.getElementById('undoRestoreSection');
+
+            if (typeof syncActivePlanToDailyStore === 'function') {
+                syncActivePlanToDailyStore();
+            }
+
+            const recCount = (state.records || []).length;
+            const totalSales = Math.round((state.records || []).reduce((s, r) => s + (Number(r.total) || 0), 0));
+            const calPlansCount = Object.keys(state.plans || {}).length;
+            const dailyScheduleCount = Object.keys((state.workPlan && state.workPlan.dailyPlans) || {})
+                .filter(d => typeof getDayPlanSummaryStats === 'function' ? getDayPlanSummaryStats(d).hasCustomData : true).length;
+
+            if (recEl) recEl.innerText = `${recCount} 件 (計 ¥${totalSales.toLocaleString()})`;
+            if (planEl) planEl.innerText = `予定 ${calPlansCount}日 / 計画 ${dailyScheduleCount}日`;
+
+            if (lastBadge) {
+                const lastIso = localStorage.getItem('hoseData_last_backup_at');
+                if (lastIso) {
+                    const dt = new Date(lastIso);
+                    if (!isNaN(dt.getTime())) {
+                        const mm = dt.getMonth() + 1;
+                        const dd = dt.getDate();
+                        const hh = String(dt.getHours()).padStart(2, '0');
+                        const mi = String(dt.getMinutes()).padStart(2, '0');
+                        lastBadge.innerText = `最終保存: ${mm}/${dd} ${hh}:${mi}`;
+                    }
+                } else {
+                    lastBadge.innerText = 'バックアップ未実施';
+                }
+            }
+
+            // スマホ等のWeb Share API対応端末のみ共有ボタンを表示
+            if (shareBtn) {
+                const canShareFiles = (typeof navigator !== 'undefined' && typeof navigator.share === 'function');
+                shareBtn.classList.toggle('hidden', !canShareFiles);
+            }
+
+            if (undoSec) {
+                const hasAutoBak = !!localStorage.getItem('hoseData_auto_backup_before_restore');
+                undoSec.classList.toggle('hidden', !hasAutoBak);
+            }
+        }
+
+        function showBackupExportFeedback(msg, isSuccess = true) {
+            const el = document.getElementById('backupExportFeedback');
+            if (!el) return;
+            el.classList.remove('hidden');
+            el.className = isSuccess
+                ? 'text-[11px] font-bold p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800'
+                : 'text-[11px] font-bold p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700';
+            el.innerText = msg;
+        }
+
+        function markBackupCompletedNow() {
+            localStorage.setItem('hoseData_last_backup_at', new Date().toISOString());
+            refreshBackupTabUI();
+        }
+
+        function makeBackupFilename() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mi = String(now.getMinutes()).padStart(2, '0');
+            return `ホース管理バックアップ_${y}-${m}-${d}_${hh}${mi}.json`;
+        }
+
+        function downloadBackupFile() {
+            try {
+                const includeApiKey = !!document.getElementById('backupIncludeApiKey')?.checked;
+                const backupObj = buildBackupObject({ includeApiKey, compactForText: false });
+                const jsonStr = JSON.stringify(backupObj, null, 2);
+                const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const filename = makeBackupFilename();
+
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                markBackupCompletedNow();
+                showBackupExportFeedback(`✅ バックアップファイル「${filename}」を保存しました！別端末へ送って「方法A」から読み込んでください。`, true);
+            } catch (e) {
+                console.error(e);
+                showBackupExportFeedback(`⚠️ 保存に失敗しました: ${e.message}`, false);
+            }
+        }
+
+        async function shareBackupFile() {
+            try {
+                const includeApiKey = !!document.getElementById('backupIncludeApiKey')?.checked;
+                const backupObj = buildBackupObject({ includeApiKey, compactForText: false });
+                const jsonStr = JSON.stringify(backupObj, null, 2);
+                const filename = makeBackupFilename();
+
+                if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+                    const file = new File([jsonStr], filename, { type: 'application/json' });
+                    if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                            title: 'ホース納品管理 バックアップ',
+                            text: 'ホース納品管理のバックアップファイルです。移行先端末の「バックアップ・移行」から読み込んでください。',
+                            files: [file]
+                        });
+                    } else {
+                        const code = encodeMigrationCode(buildBackupObject({ includeApiKey, compactForText: true }));
+                        await navigator.share({
+                            title: 'ホース納品管理 引き継ぎコード',
+                            text: code
+                        });
+                    }
+                    markBackupCompletedNow();
+                    showBackupExportFeedback('✅ 共有メニューからバックアップを送信しました！', true);
+                } else {
+                    downloadBackupFile();
+                }
+            } catch (e) {
+                if (e && e.name === 'AbortError') return;
+                console.error(e);
+                showBackupExportFeedback(`⚠️ 共有できませんでした。代わりに「バックアップファイルを保存」をお試しください。`, false);
+            }
+        }
+
+        async function copyMigrationCode() {
+            try {
+                const includeApiKey = !!document.getElementById('backupIncludeApiKey')?.checked;
+                const backupObj = buildBackupObject({ includeApiKey, compactForText: true });
+                const code = encodeMigrationCode(backupObj);
+
+                let copied = false;
+                if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    try {
+                        await navigator.clipboard.writeText(code);
+                        copied = true;
+                    } catch (err) {}
+                }
+
+                if (!copied) {
+                    const ta = document.createElement('textarea');
+                    ta.value = code;
+                    ta.style.position = 'fixed';
+                    ta.style.left = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                }
+
+                markBackupCompletedNow();
+                showBackupExportFeedback(`✅ 引き継ぎコード（約 ${code.length.toLocaleString()}文字）をコピーしました！LINEのKeepメモやメールで別端末へ送り、「方法B」に貼り付けて復元してください。`, true);
+            } catch (e) {
+                console.error(e);
+                showBackupExportFeedback(`⚠️ コピーに失敗しました: ${e.message}`, false);
+            }
+        }
+
+        function showBackupImportError(msg) {
+            const errEl = document.getElementById('backupImportError');
+            const prevEl = document.getElementById('backupRestorePreviewArea');
+            if (prevEl) prevEl.classList.add('hidden');
+            if (errEl) {
+                if (msg) {
+                    errEl.innerText = `⚠️ ${msg}`;
+                    errEl.classList.remove('hidden');
+                } else {
+                    errEl.classList.add('hidden');
+                }
+            }
+        }
+
+        function handleBackupFileSelect(inputEl) {
+            showBackupImportError('');
+            const file = inputEl && inputEl.files && inputEl.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const payload = parseBackupPayload(String(e.target.result || ''));
+                    showBackupRestorePreview(payload, `ファイル: ${file.name}`);
+                } catch (err) {
+                    pendingRestorePayload = null;
+                    showBackupImportError(err.message);
+                }
+            };
+            reader.onerror = () => {
+                showBackupImportError('ファイルの読み込みに失敗しました。');
+            };
+            reader.readAsText(file, 'utf-8');
+        }
+
+        function previewRestoreFromText() {
+            showBackupImportError('');
+            const ta = document.getElementById('migrationCodeInput');
+            const raw = ta ? ta.value : '';
+            try {
+                const payload = parseBackupPayload(raw);
+                showBackupRestorePreview(payload, '貼り付けテキスト');
+            } catch (err) {
+                pendingRestorePayload = null;
+                showBackupImportError(err.message);
+            }
+        }
+
+        function showBackupRestorePreview(payload, sourceLabel) {
+            pendingRestorePayload = payload;
+            showBackupImportError('');
+            const prevArea = document.getElementById('backupRestorePreviewArea');
+            const detailsEl = document.getElementById('backupRestorePreviewDetails');
+            if (!prevArea || !detailsEl) return;
+
+            const s = payload.summary;
+            let dateStr = '不明';
+            if (payload.exportedAt) {
+                const dt = new Date(payload.exportedAt);
+                if (!isNaN(dt.getTime())) {
+                    dateStr = `${dt.getFullYear()}/${dt.getMonth() + 1}/${dt.getDate()} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+                }
+            }
+
+            const mode = document.querySelector('input[name="restoreMode"]:checked')?.value || 'replace';
+            const modeDesc = mode === 'merge'
+                ? '➕ 現在の記録を残しつつ未登録分を統合'
+                : '🔄 現在のデータをバックアップ内容でまるごと置き換え';
+
+            detailsEl.innerHTML = `
+                <div>・読込元: <b>${sourceLabel}</b> (作成日時: ${dateStr})</div>
+                <div>・納品・売上記録: <b>${s.recordCount} 件</b> (累計 ¥${s.totalSales.toLocaleString()})</div>
+                <div>・ホース設定: <b>${s.hoseTypeCount} 種類</b> / 納品予定: <b>${s.planDayCount} 日</b> / 作業計画: <b>${s.dailyWorkCount} 日</b></div>
+                <div>・Gemini APIキー: <b>${s.hasApiKey ? '含まれています（復元対象）' : '含まれていません'}</b></div>
+                <div class="pt-1 text-emerald-950 font-bold">・実行モード: ${modeDesc}</div>
+            `;
+            prevArea.classList.remove('hidden');
+        }
+
+        function cancelBackupPreview() {
+            pendingRestorePayload = null;
+            document.getElementById('backupRestorePreviewArea')?.classList.add('hidden');
+            const fileInput = document.getElementById('backupFileInput');
+            if (fileInput) fileInput.value = '';
+        }
+
+        function applyBackupPayload(payload, mode = 'replace') {
+            if (!payload || !payload.stateData) {
+                throw new Error('復元データが見つかりません。');
+            }
+
+            // 1. 安全のため復元直前の現在状態を自動退避（1クリックロールバック用）
+            try {
+                const autoSafetyBak = buildBackupObject({ includeApiKey: true, compactForText: false });
+                localStorage.setItem('hoseData_auto_backup_before_restore', JSON.stringify(autoSafetyBak));
+            } catch (e) {
+                console.warn('Auto safety backup skipped:', e);
+            }
+
+            const incoming = payload.stateData;
+
+            if (mode === 'merge') {
+                // 統合マージモード：既存を残しつつ未登録データを追加
+                // 1) ホースマスタ
+                if (Array.isArray(incoming.hoseTypes)) {
+                    incoming.hoseTypes.forEach(inH => {
+                        if (inH && inH.id && !state.hoseTypes.some(h => h.id === inH.id)) {
+                            state.hoseTypes.push(JSON.parse(JSON.stringify(inH)));
+                        }
+                    });
+                }
+
+                // 2) 納品・売上記録（重複ID・同一内容チェック）
+                const existingIds = new Set((state.records || []).map(r => r.id).filter(Boolean));
+                const existingSigs = new Set((state.records || []).map(r => `${r.date}_${r.total}_${JSON.stringify(r.items || {})}`));
+                let addedRecords = 0;
+                (incoming.records || []).forEach(inRec => {
+                    if (!inRec || !inRec.date) return;
+                    const sig = `${inRec.date}_${inRec.total}_${JSON.stringify(inRec.items || {})}`;
+                    if ((inRec.id && existingIds.has(inRec.id)) || existingSigs.has(sig)) return;
+                    state.records.push(JSON.parse(JSON.stringify(inRec)));
+                    if (inRec.id) existingIds.add(inRec.id);
+                    existingSigs.add(sig);
+                    addedRecords++;
+                });
+                state.records.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+                // 3) 月別目標設定
+                if (incoming.monthlySettings && typeof incoming.monthlySettings === 'object') {
+                    Object.entries(incoming.monthlySettings).forEach(([k, v]) => {
+                        if (!state.monthlySettings[k]) {
+                            state.monthlySettings[k] = JSON.parse(JSON.stringify(v));
+                        }
+                    });
+                }
+
+                // 4) カレンダー納品予定・日別設定
+                if (incoming.plans && typeof incoming.plans === 'object') {
+                    Object.entries(incoming.plans).forEach(([d, v]) => {
+                        if (!state.plans[d]) state.plans[d] = JSON.parse(JSON.stringify(v));
+                    });
+                }
+                if (incoming.daySettings && typeof incoming.daySettings === 'object') {
+                    Object.entries(incoming.daySettings).forEach(([d, v]) => {
+                        if (!state.daySettings[d]) state.daySettings[d] = JSON.parse(JSON.stringify(v));
+                    });
+                }
+
+                // 5) 作業計画（日別スケジュール・スピード・お休み設定）
+                if (incoming.workPlan && typeof incoming.workPlan === 'object') {
+                    const inWp = incoming.workPlan;
+                    state.workPlan.dailyPlans = state.workPlan.dailyPlans || {};
+                    if (inWp.dailyPlans && typeof inWp.dailyPlans === 'object') {
+                        Object.entries(inWp.dailyPlans).forEach(([d, p]) => {
+                            if (!state.workPlan.dailyPlans[d] || !getDayPlanSummaryStats(d).hasCustomData) {
+                                state.workPlan.dailyPlans[d] = JSON.parse(JSON.stringify(p));
+                            }
+                        });
+                    }
+                    if (inWp.bundleHoursByHose && typeof inWp.bundleHoursByHose === 'object') {
+                        state.workPlan.bundleHoursByHose = Object.assign({}, inWp.bundleHoursByHose, state.workPlan.bundleHoursByHose || {});
+                    }
+                    if (Array.isArray(inWp.offDaysOfWeek)) {
+                        state.workPlan.offDaysOfWeek = Array.from(new Set([...(state.workPlan.offDaysOfWeek || []), ...inWp.offDaysOfWeek]));
+                    }
+                    if (Array.isArray(inWp.offDates)) {
+                        state.workPlan.offDates = Array.from(new Set([...(state.workPlan.offDates || []), ...inWp.offDates])).sort();
+                    }
+                }
+
+                // 6) Gemini APIキー（現端末に未設定の場合のみ復元）
+                if (payload.geminiConfig && payload.geminiConfig.apiKey && !localStorage.getItem('gemini_api_key')) {
+                    localStorage.setItem('gemini_api_key', payload.geminiConfig.apiKey);
+                    if (payload.geminiConfig.selectedModel) localStorage.setItem('gemini_selected_model', payload.geminiConfig.selectedModel);
+                }
+
+                migrateRecords();
+                if (typeof loadDayPlanIntoActiveState === 'function') {
+                    loadDayPlanIntoActiveState(getActivePlanDate());
+                }
+                saveData();
+                refreshAllAfterRestore();
+                return { mode: 'merge', addedRecords };
+            } else {
+                // まるごと復元（完全移行）モード
+                state.records = Array.isArray(incoming.records) ? JSON.parse(JSON.stringify(incoming.records)) : [];
+                state.monthlySettings = (incoming.monthlySettings && typeof incoming.monthlySettings === 'object')
+                    ? JSON.parse(JSON.stringify(incoming.monthlySettings))
+                    : { default: { targetMin: 35000, targetMax: 40000, deliveryDays: [1, 4] } };
+                if (!state.monthlySettings['default']) {
+                    state.monthlySettings['default'] = { targetMin: 35000, targetMax: 40000, deliveryDays: [1, 4] };
+                }
+
+                state.hoseTypes = (Array.isArray(incoming.hoseTypes) && incoming.hoseTypes.length > 0)
+                    ? JSON.parse(JSON.stringify(incoming.hoseTypes))
+                    : JSON.parse(JSON.stringify(DEFAULT_HOSE_TYPES));
+
+                if (Array.isArray(incoming.selectedFilterHoseIds) && incoming.selectedFilterHoseIds.length > 0) {
+                    state.selectedFilterHoseIds = incoming.selectedFilterHoseIds.filter(id => state.hoseTypes.some(h => h.id === id));
+                } else {
+                    state.selectedFilterHoseIds = state.hoseTypes.map(h => h.id);
+                }
+                if (state.selectedFilterHoseIds.length === 0) {
+                    state.selectedFilterHoseIds = state.hoseTypes.map(h => h.id);
+                }
+
+                state.plans = (incoming.plans && typeof incoming.plans === 'object') ? JSON.parse(JSON.stringify(incoming.plans)) : {};
+                state.daySettings = (incoming.daySettings && typeof incoming.daySettings === 'object') ? JSON.parse(JSON.stringify(incoming.daySettings)) : {};
+
+                const inWp = (incoming.workPlan && typeof incoming.workPlan === 'object') ? JSON.parse(JSON.stringify(incoming.workPlan)) : {};
+                state.workPlan = Object.assign({
+                    cycle: 'mon',
+                    selectedDate: getTodayDateStr(),
+                    bundleHoursByHose: {},
+                    dailyPlans: {},
+                    takeHomeItems: {},
+                    speedSecPerPiece: 35,
+                    startTime: '09:00',
+                    endTime: '18:00',
+                    hasSchedule: false,
+                    schedules: [],
+                    hasBreak: true,
+                    breakInterval: '2_bundles',
+                    breakDuration: 15,
+                    checkedBundles: {},
+                    cachedAdvice: {},
+                    aiPlan: null,
+                    customFutureDays: 2,
+                    futureDayAllocations: null,
+                    offDaysOfWeek: [],
+                    offDates: [],
+                    forceWorkDates: []
+                }, inWp);
+
+                if (!state.workPlan.bundleHoursByHose || typeof state.workPlan.bundleHoursByHose !== 'object') state.workPlan.bundleHoursByHose = {};
+                if (!state.workPlan.dailyPlans || typeof state.workPlan.dailyPlans !== 'object') state.workPlan.dailyPlans = {};
+                if (!Array.isArray(state.workPlan.offDaysOfWeek)) state.workPlan.offDaysOfWeek = [];
+                if (!Array.isArray(state.workPlan.offDates)) state.workPlan.offDates = [];
+                if (!Array.isArray(state.workPlan.forceWorkDates)) state.workPlan.forceWorkDates = [];
+
+                // Gemini API設定が含まれていれば復元
+                if (payload.geminiConfig && typeof payload.geminiConfig === 'object') {
+                    if (payload.geminiConfig.apiKey) {
+                        localStorage.setItem('gemini_api_key', payload.geminiConfig.apiKey);
+                    }
+                    if (payload.geminiConfig.selectedModel) {
+                        localStorage.setItem('gemini_selected_model', payload.geminiConfig.selectedModel);
+                    }
+                    if (payload.geminiConfig.workingConfig) {
+                        localStorage.setItem('gemini_working_config', JSON.stringify(payload.geminiConfig.workingConfig));
+                    }
+                }
+
+                migrateRecords();
+                ensureActiveDatePlan();
+                saveData();
+                refreshAllAfterRestore();
+                return { mode: 'replace', recordCount: state.records.length };
+            }
+        }
+
+        function refreshAllAfterRestore() {
+            if (typeof renderHoseInputs === 'function') renderHoseInputs();
+            if (typeof updateUI === 'function') updateUI();
+            if (typeof initWorkPlanTab === 'function') initWorkPlanTab();
+            if (typeof renderHoseManagerList === 'function') renderHoseManagerList();
+            if (typeof updateGeminiKeyStatusUI === 'function') updateGeminiKeyStatusUI();
+            refreshBackupTabUI();
+        }
+
+        function confirmApplyBackupRestore() {
+            if (!pendingRestorePayload) return;
+            const mode = document.querySelector('input[name="restoreMode"]:checked')?.value || 'replace';
+            const modeText = mode === 'merge'
+                ? '今の記録を残したまま、バックアップの未登録データを統合'
+                : '今のデータをバックアップ内容でまるごと置き換え（直前状態は自動退避されます）';
+
+            if (!confirm(`以下の内容でデータを復元・移行しますか？\n\n・方法: ${modeText}\n・記録件数: ${pendingRestorePayload.summary.recordCount}件`)) {
+                return;
+            }
+
+            try {
+                const res = applyBackupPayload(pendingRestorePayload, mode);
+                cancelBackupPreview();
+                const ta = document.getElementById('migrationCodeInput');
+                if (ta) ta.value = '';
+
+                const msg = res.mode === 'merge'
+                    ? `🎉 データの統合が完了しました！（新規追加された記録: ${res.addedRecords}件）`
+                    : `🎉 データの復元・移行が完了しました！（復元された記録: ${res.recordCount}件）`;
+                alert(msg);
+            } catch (err) {
+                console.error(err);
+                showBackupImportError(`復元に失敗しました: ${err.message}`);
+            }
+        }
+
+        function undoLastBackupRestore() {
+            const raw = localStorage.getItem('hoseData_auto_backup_before_restore');
+            if (!raw) {
+                alert('取り消し用の直前バックアップが見つかりません。');
+                return;
+            }
+            if (!confirm('直前の復元を取り消し、復元を実行する前の状態へ戻しますか？')) return;
+
+            try {
+                const payload = parseBackupPayload(raw);
+                // ロールバック時は退避データを消費
+                localStorage.removeItem('hoseData_auto_backup_before_restore');
+                applyBackupPayload(payload, 'replace');
+                localStorage.removeItem('hoseData_auto_backup_before_restore');
+                refreshBackupTabUI();
+                alert('↩️ 復元を取り消し、元の状態に戻しました！');
+            } catch (err) {
+                console.error(err);
+                alert(`取り消しに失敗しました: ${err.message}`);
             }
         }
 
